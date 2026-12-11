@@ -1,0 +1,9 @@
+abeca7269453f9f193ecec132446968d17615e66c60115874f1a0a130e80a515 *activity/split.json
+split locked 2026-12-11 00:15:19
+8080e74452931b49319e51e807bcd383e0fb800d76b990305c1e069af4ee6f89 *activity/scenes_unseen.py
+8047b65832981b7059b094e0fa07179b5f1cff822ebc72ceabcbdde52be4bb4b *activity/captions.json
+validation zones and answers locked 2026-12-11 01:13:17, before detection
+ae13c540f05360ba842ebafd42f24653f749bfb24d26fb0f7e0aaecee218df38 *activity/scenes_final.py
+final zones locked 2026-12-11 02:04:14, before any detection
+10e3495256c8176a215f16ad948900965636b41684a95afff4f740788504a744 *activity/labels_unseen.py
+contact labels locked 2026-12-11 07:36:11, no final scene processed yet

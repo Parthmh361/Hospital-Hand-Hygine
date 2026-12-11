@@ -1,0 +1,35 @@
+001 2/2 missed [] false [] unsure 0
+   reports [('arrive', 19.9), ('leave', 30.8)]
+   marked M 1 at 21.0 found
+   marked M 4 at 34.7 found
+002 2/2 missed [] false [] unsure 0
+   reports [('arrive', 7.4), ('leave', 13.8)]
+   marked M 1 at 8.7 found
+   marked M 4 at 16.7 found
+003 3/4 missed [('arrive', 16.5, 16.7)] false [('arrive', 8.2)] unsure 0
+   reports [('arrive', 8.2), ('leave', 36.6), ('arrive', 51.4), ('leave', 63.2)]
+   marked M 1 at 18.0 found
+   marked M 4 at 37.6 found
+   marked M 1 at 51.7 found
+   marked M 4 at 65.7 found
+006 1/3 missed [('leave things', 10, 10.5), ('arrive', 18.5, 18.8)] false [('arrive', 13.8)] unsure 1
+   reports [('leave', 6.9), ('arrive', 13.8), ('leave', 27.3)]
+   marked M 1 at 20.0 found
+   marked M 3 at 43.0 missed
+010 1/4 missed [('arrive', 12.5, 15.5), ('arrive', 32.5, 33), ('leave', 37, 38)] false [('leave things', 2.8), ('arrive', 8.1), ('leave', 20.7), ('arrive', 31.3), ('leave', 35.8), ('leave things', 36.9)] unsure 0
+   reports [('leave things', 2.8), ('arrive', 8.1), ('leave', 20.7), ('leave', 20.8), ('arrive', 31.3), ('leave', 35.8), ('leave things', 36.9)]
+   marked M 1 at 16.0 found
+   marked M 3 at 44.7 found
+027 2/3 missed [('leave', 4, 4.8)] false [('leave things', 4.8), ('leave things', 25.7)] unsure 0
+   reports [('leave things', 4.8), ('arrive', 14.6), ('leave', 20.9), ('leave things', 25.7)]
+   marked M 4 at 28.0 found
+   marked M 5 at 34.0 found
+029 2/3 missed [('leave things', 53, 53.6)] false [('leave things', 47.5)] unsure 0
+   reports [('arrive', 12.2), ('leave', 25.7), ('leave things', 47.5)]
+   marked M 1 at 12.0 found
+   marked M 3 at 29.0 found
+   marked M 4 at 54.1 found as the other kind of leaving
+VALIDATION ROUND 2                           found 13/21 62%  right 13/24 54% unsure 1  F1 0.58
+  4 and 5 as one                             found 15/21 71%  right 15/24 62% unsure 1  F1 0.67
+margins: found 41-79% right 35-72%
+auditors' marks found 15/17 66-97%, leaving kinds as one 16/17

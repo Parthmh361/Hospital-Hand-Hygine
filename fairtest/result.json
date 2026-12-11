@@ -1,0 +1,344 @@
+{
+ "total": {
+  "moments": 27,
+  "right": 8,
+  "wrong outcome": 7,
+  "not caught": 12,
+  "false alarms": 10
+ },
+ "rows": [
+  {
+   "scene": "004",
+   "moment": 2,
+   "at": 20.0,
+   "auditors": "compliant",
+   "ours": "missed",
+   "score": "wrong outcome",
+   "close_up": false
+  },
+  {
+   "scene": "004",
+   "moment": 3,
+   "at": 50.0,
+   "auditors": "compliant",
+   "ours": null,
+   "score": "not caught",
+   "close_up": false
+  },
+  {
+   "scene": "004",
+   "moment": 3,
+   "at": 77.7,
+   "auditors": null,
+   "ours": "missed",
+   "score": "false alarm",
+   "why": "No hand rub within 15 s of leaving Sharps bin."
+  },
+  {
+   "scene": "004",
+   "moment": 5,
+   "at": 93.1,
+   "auditors": null,
+   "ours": "missed",
+   "score": "false alarm",
+   "why": "No hand rub within 30 s of leaving Bed 1."
+  },
+  {
+   "scene": "008",
+   "moment": 5,
+   "at": 10.7,
+   "auditors": "compliant",
+   "ours": "missed",
+   "score": "wrong outcome",
+   "close_up": false
+  },
+  {
+   "scene": "008",
+   "moment": 5,
+   "at": 30.7,
+   "auditors": "compliant",
+   "ours": "compliant",
+   "score": "right",
+   "close_up": false
+  },
+  {
+   "scene": "012",
+   "moment": 1,
+   "at": 23.4,
+   "auditors": "compliant",
+   "ours": "missed",
+   "score": "wrong outcome",
+   "close_up": false
+  },
+  {
+   "scene": "012",
+   "moment": 4,
+   "at": 82.4,
+   "auditors": "missed",
+   "ours": null,
+   "score": "not caught",
+   "close_up": false
+  },
+  {
+   "scene": "012",
+   "moment": 1,
+   "at": 43.44,
+   "auditors": null,
+   "ours": "missed",
+   "score": "false alarm",
+   "why": "No hand rub was recorded before the patient was touched."
+  },
+  {
+   "scene": "019",
+   "moment": 1,
+   "at": 10.7,
+   "auditors": "compliant",
+   "ours": null,
+   "score": "not caught",
+   "close_up": false
+  },
+  {
+   "scene": "019",
+   "moment": 4,
+   "at": 18.0,
+   "auditors": "compliant",
+   "ours": null,
+   "score": "not caught",
+   "close_up": false
+  },
+  {
+   "scene": "019",
+   "moment": 5,
+   "at": 28.7,
+   "auditors": "compliant",
+   "ours": "compliant",
+   "score": "right",
+   "close_up": false
+  },
+  {
+   "scene": "019",
+   "moment": 2,
+   "at": 36.7,
+   "auditors": "compliant",
+   "ours": "missed",
+   "score": "wrong outcome",
+   "close_up": false
+  },
+  {
+   "scene": "019",
+   "moment": 3,
+   "at": 49.0,
+   "auditors": "missed",
+   "ours": "missed",
+   "score": "right",
+   "close_up": false
+  },
+  {
+   "scene": "019",
+   "moment": 4,
+   "at": 67.7,
+   "auditors": "compliant",
+   "ours": null,
+   "score": "not caught",
+   "close_up": false
+  },
+  {
+   "scene": "019",
+   "moment": 1,
+   "at": 4.5,
+   "auditors": null,
+   "ours": "missed",
+   "score": "false alarm",
+   "why": "No hand rub was recorded before the patient was touched."
+  },
+  {
+   "scene": "022",
+   "moment": 1,
+   "at": 17.4,
+   "auditors": "missed",
+   "ours": "missed",
+   "score": "right",
+   "close_up": true
+  },
+  {
+   "scene": "022",
+   "moment": 1,
+   "at": 25.7,
+   "auditors": "compliant",
+   "ours": "compliant",
+   "score": "right",
+   "close_up": false
+  },
+  {
+   "scene": "022",
+   "moment": 4,
+   "at": 49.4,
+   "auditors": "compliant",
+   "ours": null,
+   "score": "not caught",
+   "close_up": false
+  },
+  {
+   "scene": "022",
+   "moment": 4,
+   "at": 57.4,
+   "auditors": "compliant",
+   "ours": null,
+   "score": "not caught",
+   "close_up": false
+  },
+  {
+   "scene": "022",
+   "moment": 1,
+   "at": 10.01,
+   "auditors": null,
+   "ours": "missed",
+   "score": "false alarm",
+   "why": "No hand rub was recorded before the patient was touched."
+  },
+  {
+   "scene": "022",
+   "moment": 1,
+   "at": 48.05,
+   "auditors": null,
+   "ours": "missed",
+   "score": "false alarm",
+   "why": "No hand rub was recorded before the patient was touched."
+  },
+  {
+   "scene": "022",
+   "moment": 1,
+   "at": 54.15,
+   "auditors": null,
+   "ours": "missed",
+   "score": "false alarm",
+   "why": "No hand rub was recorded before the patient was touched."
+  },
+  {
+   "scene": "022",
+   "moment": 1,
+   "at": 56.46,
+   "auditors": null,
+   "ours": "missed",
+   "score": "false alarm",
+   "why": "No hand rub was recorded before the patient was touched."
+  },
+  {
+   "scene": "023",
+   "moment": 2,
+   "at": 26.4,
+   "auditors": "compliant",
+   "ours": null,
+   "score": "not caught",
+   "close_up": false
+  },
+  {
+   "scene": "031",
+   "moment": 1,
+   "at": 16.0,
+   "auditors": "compliant",
+   "ours": "compliant",
+   "score": "right",
+   "close_up": false
+  },
+  {
+   "scene": "031",
+   "moment": 4,
+   "at": 33.0,
+   "auditors": "compliant",
+   "ours": "compliant",
+   "score": "right",
+   "close_up": true
+  },
+  {
+   "scene": "031",
+   "moment": 2,
+   "at": 52.1,
+   "auditors": "compliant",
+   "ours": "missed",
+   "score": "wrong outcome",
+   "close_up": false
+  },
+  {
+   "scene": "031",
+   "moment": 3,
+   "at": 74.1,
+   "auditors": "compliant",
+   "ours": "compliant",
+   "score": "right",
+   "close_up": false
+  },
+  {
+   "scene": "034",
+   "moment": 1,
+   "at": 10.7,
+   "auditors": "compliant",
+   "ours": "missed",
+   "score": "wrong outcome",
+   "close_up": true
+  },
+  {
+   "scene": "034",
+   "moment": 4,
+   "at": 37.4,
+   "auditors": "compliant",
+   "ours": null,
+   "score": "not caught",
+   "close_up": true
+  },
+  {
+   "scene": "034",
+   "moment": 2,
+   "at": 62.1,
+   "auditors": "compliant",
+   "ours": null,
+   "score": "not caught",
+   "close_up": false
+  },
+  {
+   "scene": "034",
+   "moment": 3,
+   "at": 86.4,
+   "auditors": "compliant",
+   "ours": "missed",
+   "score": "wrong outcome",
+   "close_up": false
+  },
+  {
+   "scene": "034",
+   "moment": 1,
+   "at": 100.1,
+   "auditors": "compliant",
+   "ours": null,
+   "score": "not caught",
+   "close_up": false
+  },
+  {
+   "scene": "034",
+   "moment": 4,
+   "at": 107.1,
+   "auditors": "compliant",
+   "ours": null,
+   "score": "not caught",
+   "close_up": false
+  },
+  {
+   "scene": "034",
+   "moment": 1,
+   "at": 53.35,
+   "auditors": null,
+   "ours": "missed",
+   "score": "false alarm",
+   "why": "No hand rub was recorded before the patient was touched."
+  },
+  {
+   "scene": "034",
+   "moment": 2,
+   "at": 53.35,
+   "auditors": null,
+   "ours": "missed",
+   "score": "false alarm",
+   "why": "No hand rub was recorded before reaching into Puncture site."
+  }
+ ]
+}

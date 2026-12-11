@@ -1,0 +1,8 @@
+.venv/
+.cache/
+data/
+weights/
+runs/
+config.json
+zones.json
+__pycache__/

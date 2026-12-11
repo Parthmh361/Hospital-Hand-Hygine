@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Hand Hygiene Monitor</title>
+<style>
+  @font-face { font-family:Atkinson; src:url(/font.woff2) format("woff2"); font-weight:200 800 }
+  :root {
+    --ink:#12232e; --muted:#4c5f6b; --line:#cbd5da; --ground:#e6ecef; --panel:#fbfcfc; --accent:#0a5a86;
+    --miss:#b3261e; --miss-tint:#fbeae8; --due:#7d4a00; --due-tint:#fff1d6; --ok:#0b6b4a; --ok-tint:#e2f1ea;
+    --r:3px;
+  }
+  * { box-sizing:border-box }
+  [hidden] { display:none !important }
+  body { margin:0; background:var(--ground); color:var(--ink); font:400 15px/1.45 Atkinson,"Segoe UI",sans-serif; font-variant-numeric:tabular-nums }
+  h1,h2,h3,p,ol,ul,dl,dd { margin:0; padding:0 } ol,ul { list-style:none }
+  button,input,select,textarea { font:inherit; color:inherit }
+  button { cursor:pointer }
+  :focus-visible { outline:3px solid #f0a526; outline-offset:2px }
+  .muted { color:var(--muted) }
+
+  header { display:flex; align-items:center; gap:8px 28px; flex-wrap:wrap; padding:12px 24px; background:var(--ink); color:#fff }
+  h1 { font-size:18px; font-weight:700; letter-spacing:-.01em }
+  #feed::before { content:""; display:inline-block; width:8px; height:8px; margin-right:8px; border-radius:50%; background:#5fd3a0 }
+  #feed.off::before { background:#f0a526 }
+  header .sub { color:#b9c8d0 } #clock { margin-left:auto; font-weight:600; font-size:17px }
+  .notice { padding:8px 24px; background:var(--due-tint); color:var(--due) } .notice:empty { display:none }
+
+  main { display:grid; grid-template-columns:minmax(0,1fr) 420px; gap:12px 16px; padding:12px 24px; max-width:1760px; margin:auto }
+  .stage { position:relative; background:#0c171e; border-radius:var(--r); overflow:hidden }
+  canvas { display:block; width:100%; touch-action:none }
+  #alert { position:absolute; inset:auto 0 0 0; display:flex; gap:16px; align-items:center; padding:12px 16px; background:var(--miss); color:#fff }
+  #alert strong { display:block; font-size:18px } #alert button { margin-left:auto; flex:none; background:#fff; color:var(--miss); border-color:#fff }
+
+  .btn { padding:7px 14px; border:1px solid #8da0ab; border-radius:var(--r); background:#fff; font-weight:600 }
+  .btn:hover { border-color:var(--ink) } .btn:disabled { color:#7b8b95; cursor:default; border-color:var(--line) }
+  .btn.main { background:var(--accent); border-color:var(--accent); color:#fff } .btn.main:hover { background:#084a6f }
+  .link { border:0; background:none; padding:4px 0; color:var(--accent); font-weight:600; text-decoration:underline; text-underline-offset:3px }
+  .tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; padding:8px 0 }
+  .tools label { display:flex; gap:8px; align-items:center } .tools .btn { margin-left:auto } input[type=checkbox] { width:17px; height:17px; accent-color:var(--accent) }
+
+  #people li { display:grid; grid-template-columns:92px 1fr 180px; gap:16px; align-items:center; padding:9px 0; border-top:1px solid var(--line) }
+  #people b { font-weight:700 } .gauge { height:6px; background:#d3dce1; border-radius:var(--r) } .gauge i { display:block; height:100%; border-radius:var(--r); background:currentColor }
+  .state { font-weight:600 } .s-due { color:var(--due) } .s-missed { color:var(--miss) } .s-clean { color:var(--ok) } .s-contact { color:var(--accent) } .s-none { color:var(--muted) }
+
+  aside { display:flex; flex-direction:column; min-height:0; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); position:relative }
+  .scroll { position:absolute; inset:0; overflow:auto }
+  .tabs { display:flex; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--panel); z-index:1; padding:0 16px; gap:20px }
+  .tabs button { border:0; background:none; padding:14px 0 11px; border-bottom:3px solid transparent; color:var(--muted); font-weight:600 }
+  .tabs button[aria-pressed=true] { color:var(--ink); border-color:var(--ink) }
+  .flag { display:grid; grid-template-columns:34px 1fr auto; gap:2px 12px; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); background:none; padding:14px 16px }
+  .flag:hover { background:#eef3f5 } .flag .why { grid-column:2/4; color:var(--muted) } .flag b { font-size:16px } .flag.new { background:var(--miss-tint) }
+  .tag { display:inline-block; margin-top:6px; padding:1px 8px; border-radius:var(--r); font-size:13.5px; font-weight:600; background:var(--due-tint); color:var(--due) }
+  .tag.confirmed { background:var(--miss-tint); color:var(--miss) } .tag.false_alarm { background:#e3e9ec; color:var(--muted) }
+  .empty { padding:40px 24px; color:var(--muted) } .empty b { display:block; color:var(--ink); font-size:17px; margin-bottom:4px }
+  .logrow { display:grid; grid-template-columns:66px 1fr; gap:12px; padding:9px 16px; border-bottom:1px solid var(--line) }
+
+  /* arrow markers, after the WHO poster */
+  .arrow { display:inline-grid; place-items:center start; width:34px; height:26px; padding-left:9px; color:#fff; background:var(--ink); font-weight:800; font-size:15px; clip-path:polygon(0 0,70% 0,100% 50%,70% 100%,0 100%) }
+  .arrow.miss { background:var(--miss) }
+
+  .detail { padding:12px 20px 28px } .detail h2 { font-size:23px; line-height:1.2; letter-spacing:-.015em; margin:10px 0 2px }
+  .detail h3 { font-size:15px; font-weight:700; margin:22px 0 4px }
+  .detail dl { display:grid; grid-template-columns:auto 1fr; gap:3px 18px; margin-top:14px } .detail dt { color:var(--muted) } .detail dd { font-weight:600 }
+  .doubt { margin-top:18px; padding:10px 14px; background:var(--due-tint); color:var(--due); border-radius:var(--r) }
+  .steps li { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid var(--line) } .steps .no { color:var(--miss); font-weight:700 } .steps .yes { color:var(--ok) }
+  .time { margin-top:8px } .time li { display:grid; grid-template-columns:70px 1fr; gap:14px; padding:0 0 12px; position:relative }
+  .time li::before { content:""; position:absolute; left:79px; top:7px; width:9px; height:9px; margin-left:-4px; border-radius:50%; background:#8da0ab; box-shadow:0 0 0 3px var(--panel); z-index:1 }
+  .time li:not(:last-child)::after { content:""; position:absolute; left:79px; top:10px; bottom:-8px; width:1px; background:#a9b8c0 }
+  .time span:last-child { padding-left:16px } .time .rub::before,.time .done::before { background:var(--ok) } .time .miss::before,.time .fail::before { background:var(--miss) } .time .miss,.time .fail { color:var(--miss); font-weight:700 }
+  textarea { width:100%; min-height:62px; padding:8px 10px; border:1px solid #8da0ab; border-radius:var(--r); background:#fff; resize:vertical } .actions { display:flex; gap:10px; margin-top:10px; flex-wrap:wrap }
+
+  #rail { grid-column:1/-1; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)) minmax(180px,.9fr); background:var(--panel); border:1px solid var(--line); border-radius:var(--r) }
+  #rail > div { padding:10px 18px 12px } #rail > div + div { border-left:1px solid var(--line) }
+  #rail h3 { display:flex; gap:10px; align-items:center; font-size:15px; line-height:1.2; font-weight:600; min-height:36px }
+  .score { font-size:28px; font-weight:700; letter-spacing:-.02em; line-height:1.15; margin-top:4px } .score small { font-size:15px; font-weight:400; letter-spacing:0; color:var(--muted) }
+  .meter { height:6px; margin:6px 0 8px; background:#d3dce1; border-radius:var(--r) } .meter i { display:block; height:100%; background:var(--ok); border-radius:var(--r) }
+  .missed { color:var(--miss); font-weight:600 } #beds li { display:flex; justify-content:space-between; gap:12px; padding:3px 0 }
+
+  #setup { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:16px 18px; margin-top:12px }
+  #setup h2 { font-size:17px } .fields { display:flex; flex-wrap:wrap; gap:12px; align-items:end; margin:12px 0 } .fields label { display:grid; gap:3px; color:var(--muted) }
+  .fields input,.fields select { color:var(--ink); padding:7px 10px; border:1px solid #8da0ab; border-radius:var(--r); background:#fff; min-width:170px }
+  #zoneList li { display:flex; gap:16px; align-items:center; padding:5px 0; border-top:1px solid var(--line) } #zoneList button { margin-left:auto } #msg { font-weight:600 }
+
+  @media (max-width:1180px) { main { grid-template-columns:minmax(0,1fr); padding:12px } aside { min-height:460px } #rail { grid-template-columns:repeat(auto-fit,minmax(190px,1fr)) } #rail > div + div { border-left:0 } }
+  @media (max-width:560px) { #people li { grid-template-columns:1fr auto } .gauge { grid-column:1/-1 } #alert { flex-wrap:wrap } header { padding:12px } }
+</style>
+
+<header>
+  <h1>Hand Hygiene Monitor</h1>
+  <span id="feed" role="status">Connecting</span>
+  <span id="phone" class="sub"></span>
+  <span id="clock"></span>
+</header>
+<p class="notice" id="notice"></p>
+
+<main>
+  <div>
+    <div class="stage">
+      <canvas id="view" width="1280" height="720" role="img" aria-label="Live view with zones and tracked people"></canvas>
+      <div id="alert" role="alert" hidden></div>
+    </div>
+    <div class="tools" id="tools">
+      <span id="caption" class="muted"></span>
+      <label id="videoRow"><input type="checkbox" id="video"> Show camera picture (faces blurred, not stored)</label>
+      <button class="btn" id="open">Set up zones</button>
+    </div>
+    <ul id="people" aria-label="People in view"></ul>
+    <section id="setup" hidden>
+      <h2>Set up zones</h2>
+      <p class="muted">Click the corners of a zone on the picture, describe it below, then add it. Drag any corner to adjust it.</p>
+      <div class="fields">
+        <label>Zone type<select id="type"><option value="bed">Bed (mattress)</option><option value="surroundings">Bed surroundings</option><option value="sanitiser">Sanitiser</option><option value="fluid">Body fluid (urine bag, drain)</option><option value="tray">Procedure tray (clean supplies)</option></select></label>
+        <label>Name<input id="name" placeholder="Bed 1" maxlength="60"></label>
+        <label>Belongs to<select id="bed"></select></label>
+        <button class="btn" id="add">Add zone</button><button class="btn" id="clear">Clear corners</button>
+      </div>
+      <ul id="zoneList"></ul>
+      <div class="actions"><button class="btn main" id="save">Save zones</button><button class="btn" id="suggest">Suggest beds</button><button class="btn" id="cancel">Close without saving</button><span id="msg" role="status"></span></div>
+    </section>
+  </div>
+
+  <aside aria-label="Flags">
+    <div class="scroll" id="scroll">
+      <div class="tabs" id="tabs"><button data-tab="open" aria-pressed="true"></button><button data-tab="reviewed" aria-pressed="false"></button><button data-tab="log" aria-pressed="false">All activity</button></div>
+      <div id="list"></div>
+      <div id="detail" class="detail" hidden></div>
+    </div>
+  </aside>
+
+  <section id="rail" aria-label="Today's compliance"></section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id), cv = $('view'), g = cv.getContext('2d');
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e };
+const MOMENT = {
+  1:{name:'Before touching a patient', rule:l => `Rub hands in the ${l.before_window} s before touching the patient, with nothing else touched in between.`},
+  2:{name:'Before a clean procedure', beta:true, rule:l => `Rub hands in the ${l.before_window} s before handling clean supplies, and again if the patient was touched first.`},
+  3:{name:'After body fluid risk', beta:true, rule:l => `Rub hands within ${l.fluid_window} s of contact with body fluid equipment.`},
+  4:{name:'After touching a patient', rule:l => `Rub hands within ${l.after_window} s of leaving the patient, and before going to another bed.`},
+  5:{name:'After touching surroundings', rule:l => `Rub hands within ${l.after_window} s of leaving the bed area, even if the patient was not touched.`}};
+const STEPS = ['palm to palm', 'back of hands', 'between fingers', 'backs of fingers', 'thumbs', 'fingertips', 'wrists'];
+const LIVE = {missed:'#ff6b5e', due:'#ffc04d', clean:'#5fe0a0', contact:'#7cc9ff', none:'#ffffff', new:'#ffffff', patient:'#93a7b3'};
+const ZONE = {bed:['#7cc9ff'], surroundings:['#7cc9ff', [10,8]], sanitiser:['#5fe0a0'], fluid:['#ffc04d', [10,8]], tray:['#ffc04d', [10,8]]};
+const BONES = [[5,6],[5,7],[7,9],[6,8],[8,10],[5,11],[6,12],[11,12],[11,13],[13,15],[12,14],[14,16]];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let state = null, tab = 'open', chosen = null, newest = null, fresh = new Map(), shown = '';
+let editing = false, zones = [], corners = [], photo = null, drag = null, picture = null, found = [];
+
+const title = f => f.moment ? `Moment ${f.moment} missed` : 'Hand rub not complete';
+const when = (f, shift = 0) => new Date(new Date(f.time.replace(' ', 'T')).getTime() + shift * 1000).toLocaleTimeString('en-GB');
+
+/* ---- live view ---- */
+function path(p) { g.beginPath(); p.forEach(([x,y], i) => g[i ? 'lineTo' : 'moveTo'](x*cv.width, y*cv.width)) }
+function label(text, x, y, back, fore) {
+  g.font = '600 19px Atkinson, sans-serif';
+  const w = g.measureText(text).width + 16; x = Math.max(4, Math.min(x, cv.width - w - 4)); y = Math.max(28, Math.min(y, cv.height - 4));
+  g.fillStyle = back; g.fillRect(x, y - 25, w, 27); g.fillStyle = fore; g.fillText(text, x + 8, y - 5);
+}
+function draw() {
+  if (!state) return;
+  const height = Math.round(cv.width * state.aspect); if (cv.height !== height) cv.height = height;
+  g.clearRect(0, 0, cv.width, cv.height);
+  const video = !editing && $('video').checked && picture, people = video ? found : state.people;
+  if (editing && photo) g.drawImage(photo, 0, 0, cv.width, cv.height);
+  if (video) g.drawImage(picture, 0, 0, cv.width, cv.height);
+  for (const z of editing ? zones : state.zones) {
+    const [colour, dash] = ZONE[z.type]; path(z.poly); g.closePath(); g.lineWidth = 2; g.strokeStyle = colour; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]);
+    if (z.type !== 'surroundings' || editing) { const top = z.poly.reduce((a,b) => b[1] < a[1] ? b : a); label(z.name, top[0]*cv.width, top[1]*cv.width, '#0c171ecc', colour) }
+    if (editing) { g.fillStyle = colour; for (const [x,y] of z.poly) g.fillRect(x*cv.width-6, y*cv.width-6, 12, 12) }
+  }
+  if (editing) {
+    if (corners.length) { path(corners); g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 3; g.stroke(); for (const [x,y] of corners) g.fillRect(x*cv.width-6, y*cv.width-6, 12, 12) }
+    return;
+  }
+  for (const p of people) {
+    const colour = LIVE[p.state], on = k => p.kp[k][2] >= .5; g.strokeStyle = g.fillStyle = colour; g.lineWidth = p.state === 'patient' ? 2 : 4; g.lineCap = 'round';
+    for (const [a,b] of BONES) if (on(a) && on(b)) { path([p.kp[a], p.kp[b]]); g.stroke() }
+    if (p.state === 'patient') continue;
+    for (const i of [9,10]) if (on(i)) { g.beginPath(); g.arc(p.kp[i][0]*cv.width, p.kp[i][1]*cv.width, 8, 0, 7); g.fill() }
+    const top = p.kp.filter(k => k[2] >= .5).sort((a,b) => a[1]-b[1])[0];
+    if (top) label(`Person ${p.id}: ${p.text}${p.state === 'due' && p.left != null ? `, ${Math.ceil(p.left)} s` : ''}`, top[0]*cv.width - 60, top[1]*cv.width - 22, colour, '#0c171e');
+  }
+  for (const f of state.flags) if (f.info.point && (f.id === chosen || Date.now() - (fresh.get(f.id) || 0) < 8000)) {
+    const [x,y] = f.info.point.map(v => v*cv.width), r = 26 + (calm ? 0 : 5 * Math.sin(Date.now() / 160));
+    g.lineWidth = 4; g.strokeStyle = '#ff3b2f'; g.beginPath(); g.arc(x, y, r, 0, 7); g.moveTo(x-9, y-9); g.lineTo(x+9, y+9); g.moveTo(x+9, y-9); g.lineTo(x-9, y+9); g.stroke();
+    label(`${title(f)} here`, x + 34, y + 12, '#b3261e', '#fff');
+  }
+}
+
+function showPeople() {
+  const staff = state.people.filter(p => !['patient','new'].includes(p.state)).sort((a,b) => a.id - b.id), beds = state.people.filter(p => p.state === 'patient').length;
+  $('caption').textContent = `${staff.length || 'No'} ${staff.length === 1 ? 'person' : 'people'} and ${beds || 'no'} ${beds === 1 ? 'patient' : 'patients'} in view`;
+  $('people').replaceChildren(...staff.map(p => {
+    const li = el('li'), full = p.state === 'clean' ? state.limits.before_window : state.limits.after_window;
+    li.append(el('b', '', 'Person ' + p.id), el('span', 'state s-' + p.state, p.text + (p.left != null ? `, ${Math.ceil(p.left)} s left` : '')));
+    if (p.left != null) { const bar = el('span', 'gauge s-' + p.state), fill = el('i'); fill.style.width = Math.min(100, 100*p.left/full) + '%'; bar.append(fill); li.append(bar) }
+    return li }));
+}
+
+/* ---- flags ---- */
+function showList() {
+  const open = state.flags.filter(f => !f.review), done = state.flags.filter(f => f.review), [a,b] = $('tabs').children;
+  a.textContent = `Open flags (${open.length})`; b.textContent = `Reviewed (${done.length})`;
+  for (const t of $('tabs').children) t.setAttribute('aria-pressed', t.dataset.tab === tab);
+  const key = JSON.stringify([tab, chosen, state.flags.map(f => [f.id, f.review]), tab === 'log' && state.events[0]?.id]); if (key === shown) return; shown = key;
+  $('list').hidden = $('tabs').hidden = chosen != null; $('detail').hidden = chosen == null;
+  if (chosen != null) return showDetail(state.flags.find(f => f.id === chosen));
+  if (tab === 'log') return $('list').replaceChildren(...(state.events.length ? state.events.map(logRow) : [empty('Nothing recorded today', 'Rubs and patient contacts appear here as they happen.')]));
+  const rows = tab === 'open' ? open : done;
+  $('list').replaceChildren(...(rows.length ? rows.map(flagRow) : [tab === 'open' ? empty('No open flags', 'A missed moment or an incomplete rub appears here within seconds.') : empty('Nothing reviewed yet', 'Open a flag to confirm it or mark it as a false alarm.')]));
+}
+const empty = (head, text) => { const e = el('div', 'empty'); e.append(el('b', '', head), text); return e };
+function flagRow(f) {
+  const b = el('button', 'flag' + (fresh.has(f.id) && !f.review ? ' new' : '')), why = el('span', 'why', f.detail);
+  b.append(el('span', 'arrow miss', f.moment ?? 'R'), el('b', '', title(f)), el('span', 'muted', when(f)));
+  why.prepend(el('span', '', `${f.zone}, person ${f.track}. `)); b.append(why);
+  if (f.review || f.info.doubt) { why.append(el('br'), el('span', 'tag ' + (f.review || ''), {confirmed:'Confirmed', false_alarm:'False alarm'}[f.review] || 'Check this one')) }
+  b.onclick = () => choose(f.id); return b;
+}
+function logRow(e) {
+  const row = el('div', 'logrow'), bad = ['missed','technique'].includes(e.result);
+  const word = {technique:'Hand rub not complete', rub:'Hand rub passed', unassigned:'Hand rub seen, person not matched', unknown:e.moment ? `Moment ${e.moment} not judged` : 'Contact not judged', compliant:`Moment ${e.moment} compliant`, missed:`Moment ${e.moment} missed`}[e.result];
+  const text = el('span'); text.append(el('b', bad ? 's-missed' : ['rub','compliant'].includes(e.result) ? 's-clean' : '', word), ` ${[e.zone, e.track != null && 'person ' + e.track].filter(Boolean).join(', ')}`);
+  if (e.detail) text.append(el('br'), el('span', 'muted', e.detail[0].toUpperCase() + e.detail.slice(1)));
+  row.append(el('span', 'muted', when(e)), text); return row;
+}
+function choose(id) { chosen = id; showList(); draw(); if (id != null) $('detail').querySelector('button').focus(); $('scroll').scrollTop = 0 }
+
+function showDetail(f) {
+  const d = $('detail'); if (!f) { chosen = null; return showList() }
+  const part = (head, ...nodes) => [el('h3', '', head), ...nodes], back = el('button', 'link', 'Back to all flags'); back.onclick = () => choose(null);
+  const facts = el('dl'); for (const [k,v] of [['Time', when(f)], ['Place', f.zone], ['Person', `Number ${f.track} (no identity is stored)`]]) facts.append(el('dt', '', k), el('dd', '', v));
+  d.replaceChildren(back, el('h2', '', title(f)), el('p', 'muted', f.moment ? MOMENT[f.moment].name + (MOMENT[f.moment].beta ? ' (beta check)' : '') : 'Technique check at the sanitiser'), facts);
+  if (f.info.doubt) { const n = el('p', 'doubt'); n.append(el('b', '', 'Check this one. '), f.info.doubt); d.append(n) }
+  d.append(...part('What happened', el('p', '', f.detail)));
+  d.append(...part('What should have happened', el('p', '', f.moment ? MOMENT[f.moment].rule(state.limits) : 'All 7 steps of the hand rub, for at least 20 s.')));
+  if (!f.moment) {
+    const missed = (f.info.missed_steps || []).map(m => m.toLowerCase()), known = missed.every(m => STEPS.includes(m)), list = el('ol', 'steps');
+    for (const s of known ? STEPS : missed)     // an unknown name: do not claim the other steps were done
+      { const li = el('li', '', s[0].toUpperCase() + s.slice(1)); li.append(missed.includes(s) ? el('span', 'no', 'Skipped') : el('span', 'yes', 'Done')); list.append(li) }
+    d.append(...part(known ? 'The 7 steps' : 'Steps reported as skipped', list));
+  }
+  const line = el('ol', 'time'); for (const [shift, kind, text] of f.info.story || []) { const li = el('li', kind); li.append(el('span', 'muted', when(f, shift)), el('span', '', text)); line.append(li) }
+  if (line.children.length) d.append(...part('Timeline', line));
+  if (f.info.point) d.append(el('p', 'muted', 'The red ring on the live view marks where the hand last touched.'));
+  const note = el('textarea'); note.value = f.note || ''; note.maxLength = 500; note.placeholder = 'Add a note, for example what you saw'; note.setAttribute('aria-label', 'Review note');
+  const acts = el('div', 'actions'), said = el('span', 'missed');
+  const send = async verdict => { const r = await fetch(`/flags/${f.id}/review`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({verdict, note:note.value})}).catch(() => null); if (r?.ok) { await refresh(); choose(null) } else said.textContent = 'Not saved. Try again.' };
+  for (const [text, verdict, cls] of f.review ? [['Reopen this flag', null, '']] : [['Confirm the miss', 'confirmed', ' main'], ['Mark as false alarm', 'false_alarm', '']]) { const b = el('button', 'btn' + cls, text); b.onclick = () => send(verdict); acts.append(b) }
+  acts.append(said); d.append(...part(f.review ? (f.review === 'confirmed' ? 'Reviewed: confirmed' : 'Reviewed: false alarm, not counted') : 'Review', note, acts));
+}
+
+function noticeNew() {
+  if (newest === null) { newest = Math.max(0, ...state.flags.map(f => f.id)); return }
+  const added = state.flags.filter(f => f.id > newest); if (added.length) { newest = added[0].id; for (const f of added) fresh.set(f.id, Date.now()) }
+  const latest = state.flags.find(f => !f.review && f.id !== chosen && Date.now() - (fresh.get(f.id) || 0) < 9000), box = $('alert');
+  if (!latest || editing) { box.hidden = true; box.dataset.id = ''; return }
+  if (box.dataset.id === String(latest.id)) return;
+  const text = el('div'), b = el('button', 'btn', 'See details'); text.append(el('strong', '', `${title(latest)}, ${latest.zone}`), latest.detail); b.onclick = () => choose(latest.id);
+  box.replaceChildren(text, b); box.dataset.id = latest.id; box.hidden = false;
+}
+
+/* ---- compliance ---- */
+function showRail() {
+  const cells = Object.entries(MOMENT).map(([n, m]) => {
+    const rows = state.counts.filter(c => c.moment == n), done = rows.reduce((s,r) => s + r.done, 0), all = rows.reduce((s,r) => s + r.total, 0), c = el('div'), h = el('h3');
+    h.append(el('span', 'arrow', n), m.name + (m.beta ? ' (beta)' : '')); c.append(h);
+    const score = el('p', 'score', all ? Math.round(100*done/all) + '%' : '–'); score.append(el('small', '', all ? `  ${done} of ${all} rubbed` : '  none seen today')); c.append(score);
+    const bar = el('div', 'meter'), fill = el('i'); fill.style.width = (all ? 100*done/all : 0) + '%'; bar.append(fill); c.append(bar);
+    c.append(all - done ? el('span', 'missed', `${all - done} missed`) : el('span', 'muted', all ? 'None missed' : ' ')); return c });
+  const beds = {}; for (const c of state.counts) if (![2,3].includes(c.moment)) { const b = beds[c.zone] ??= [0,0]; b[0] += c.done; b[1] += c.total }
+  const box = el('div'), list = el('ul'); list.id = 'beds'; box.append(el('h3', '', 'By bed, moments 1, 4 and 5'), list);
+  for (const [name, [done, all]] of Object.entries(beds)) { const li = el('li', '', name); li.append(el('b', '', `${done} of ${all}`)); list.append(li) }
+  if (!list.children.length) list.append(el('li', 'muted', 'Nothing seen today'));
+  $('rail').replaceChildren(...cells, box);
+}
+
+/* ---- loops ---- */
+async function refresh() { state = await (await fetch('/state')).json(); showAll() }
+function showAll() {
+  const live = state.status === 'running' || state.status.startsWith('simulator:'); $('feed').className = live ? '' : 'off';
+  $('feed').textContent = state.status === 'running' ? `Live, ${Math.round(state.fps)} pictures per second` : state.status[0].toUpperCase() + state.status.slice(1);
+  $('phone').textContent = state.alerts_on ? 'Phone alerts on, ' + state.notify : 'Phone alerts off'; $('notice').textContent = state.warnings.join('. ');
+  $('videoRow').hidden = state.sim; $('open').disabled = state.sim; $('open').title = state.sim ? 'The simulator uses fixed zones' : '';
+  noticeNew(); showPeople(); showList(); showRail(); draw();
+}
+async function poll() { try { await refresh() } catch { $('feed').className = 'off'; $('feed').textContent = 'Connection to the monitor lost. Retrying' } setTimeout(poll, 250) }
+async function watch() {
+  if ($('video').checked && !editing && state?.fps) try {
+    const r = await fetch('/live.jpg');
+    if (r.ok) { const people = JSON.parse(r.headers.get('X-People')); picture = await createImageBitmap(await r.blob()); found = people; draw() }
+  } catch { picture = null }
+  setTimeout(watch, 60);
+}
+setInterval(() => $('clock').textContent = new Date().toLocaleTimeString('en-GB'), 500);
+$('video').onchange = () => { picture = null; draw() };
+for (const t of $('tabs').children) t.onclick = () => { tab = t.dataset.tab; showList() };
+addEventListener('keydown', e => { if (e.key === 'Escape' && chosen != null) choose(null) });
+
+/* ---- zone setup ---- */
+const say = t => $('msg').textContent = t;
+function listZones() {
+  const kind = {bed:'Bed', surroundings:'Surroundings of ', sanitiser:'Sanitiser', fluid:'Body fluid zone at ', tray:'Procedure tray at '};
+  $('zoneList').replaceChildren(...zones.map((z, i) => { const li = el('li'), b = el('button', 'link', 'Remove'); b.setAttribute('aria-label', 'Remove ' + z.name); b.onclick = () => { zones.splice(i, 1); listZones() };
+    li.append(el('b', '', z.name), el('span', 'muted', kind[z.type] + (['bed','sanitiser'].includes(z.type) ? '' : z.bed)), b); return li }));
+  $('bed').replaceChildren(...zones.filter(z => z.type === 'bed').map(z => new Option(z.name))); draw();
+}
+function edit(on) { editing = on; $('setup').hidden = !on; $('tools').hidden = $('people').hidden = on; if (!on) photo = null; draw() }
+$('open').onclick = () => {
+  const img = new Image(); img.onload = () => { photo = img; draw() }; img.onerror = () => say('No camera picture yet'); img.src = '/frame.jpg?' + Date.now();
+  zones = structuredClone(state.zones); corners = []; say(''); edit(true); listZones();
+};
+$('cancel').onclick = () => edit(false);
+$('clear').onclick = () => { corners = []; draw() };
+$('add').onclick = () => {
+  const name = $('name').value.trim(), type = $('type').value;
+  if (corners.length < 3) return say('Click at least 3 corners first');
+  if (!name) return say('Give the zone a name');
+  if (zones.some(z => z.name === name)) return say('That name is already used');
+  if (['surroundings','fluid','tray'].includes(type) && !$('bed').value) return say('Add the bed first');
+  zones.push({name, type, bed:type === 'bed' ? name : type === 'sanitiser' ? '' : $('bed').value, poly:corners});
+  corners = []; $('name').value = ''; say(''); listZones();
+};
+$('suggest').onclick = async () => {
+  say('Looking for beds…'); const r = await fetch('/beds'); if (!r.ok) return say('No camera picture yet');
+  const beds = await r.json();
+  for (const poly of beds) {
+    let n = 1; while (zones.some(z => z.name === 'Bed ' + n)) n++;
+    const c = [0,1].map(i => poly.reduce((s,p) => s + p[i], 0) / poly.length);
+    const bigger = poly.map(p => [Math.min(1, Math.max(0, c[0] + (p[0]-c[0])*1.35)), Math.min(state.aspect, Math.max(0, c[1] + (p[1]-c[1])*1.35))]);
+    zones.push({name:'Bed ' + n, type:'bed', bed:'Bed ' + n, poly}, {name:`Bed ${n} area`, type:'surroundings', bed:'Bed ' + n, poly:bigger});
+  }
+  say(beds.length ? `${beds.length} found. Check the corners before saving.` : 'None found. Draw the beds by hand.'); listZones();
+};
+$('save').onclick = async () => {
+  const r = await fetch('/zones', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(zones)});
+  if (r.ok) return edit(false); const d = (await r.json()).detail; say('Not saved: ' + (typeof d === 'string' ? d : d[0].msg));
+};
+const at = e => { const b = cv.getBoundingClientRect(); return [(e.clientX-b.left)/b.width, (e.clientY-b.top)/b.width] };
+cv.onpointerdown = e => {
+  if (!editing) return; const p = at(e);
+  drag = [...zones.flatMap(z => z.poly), ...corners].find(c => Math.hypot(c[0]-p[0], c[1]-p[1]) < .012);
+  if (drag) cv.setPointerCapture(e.pointerId); else { corners.push(p); draw() }
+};
+cv.onpointermove = e => { if (drag) { [drag[0], drag[1]] = at(e); draw() } };
+cv.onpointerup = () => drag = null;
+
+if (location.search === '?video') $('video').checked = true;
+poll(); watch();
+</script>
+</html>

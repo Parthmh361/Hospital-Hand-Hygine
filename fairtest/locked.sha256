@@ -1,0 +1,8 @@
+e4f8429b20cd5bbc8ea919b6a3bc94c7506f035e779ae6b441e5d385c1e7cbc2 *engine.py
+2cf24dd0b8c33b49dec390bdd34894ea00da685760c9cc1a3b19dc194c049de4 *vision.py
+b79c92adebd1341437f8f7810fe50857744f2bd4614b0a028b573c324ca77e4d *tracker.yaml
+1060bda4a27012060eca246f9b2adeea22eabb045a1e58f8d229be29b7ebc2ba *weights/yolo11s-pose.pt
+locked 2026-12-10 23:27:34
+96885585ea4aba4d10d85882ff2f415a1eb7c0f156ef8571b8ccf0236cf46881 *fairtest/scenes.py
+b7c0ba6c601077702113ecb8181c578e2f4c72255b3a67147dee1bdd6326bd70 *fairtest/run.py
+zones and answers locked 2026-12-10 23:30:12, before any detection
