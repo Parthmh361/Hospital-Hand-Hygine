@@ -4,733 +4,526 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hand Hygiene Monitor</title>
-<meta name="claude:search" content="A guided end-to-end presentation of a hospital hand hygiene monitor: staff recognised by RFID badge, a camera grading the hand rub steps, ward cameras checking the WHO 5 moments at each bed with a traffic light and buzzer, and per-person and ward compliance reports.">
+<meta name="claude:search" content="A guided presentation of a hospital hand hygiene monitor, told in an illustrated hospital: the problem, a module at the wash basin, a module at the patient bed, the alert and the results. Plays by itself or scene by scene.">
 <style>
-/* VOICE work: a clinical systems demo shown on a projector to judges
-   IDEA a ward control screen that tells one shift's story scene by scene
-   PICTURE the live scene of each step: badge reader rings, rub video with step ticks, bed traffic light
-   COLOUR pale clinical grey-blue ground, dark ink, green / amber / red only for compliance states
-   TYPE Atkinson Hyperlegible (local file, system fallback)
-   LAYOUT top bar with scene title and controls; each scene one 16:9 composition, stacks on narrow screens */
+/* VOICE work, shown on a projector to founders, executives and college directors
+   IDEA one hospital in cross-section; the story walks through its rooms
+   PICTURE the drawn rooms with staff and patients, then the real camera recordings
+   COLOUR surgical green, white, pale mint walls; amber = hand rub due, red = missed, nothing else is red
+   TYPE Atkinson Hyperlegible, made for legibility
+   LAYOUT a fixed 1600 x 900 stage scaled to the screen, one idea per scene, chapters along the bottom */
 @font-face { font-family:Atkinson; src:url(font.woff2) format("woff2"); font-weight:200 800 }
-:root { --ink:#12232e; --muted:#4c5f6b; --line:#cbd5da; --ground:#e6ecef; --panel:#fbfcfc;
-  --green:#14833b; --green-t:#dff2e5; --amber:#b86e00; --amber-t:#fff1d6; --red:#c62828; --red-t:#fde4e1;
-  --blue:#1f5fbf; --r:4px }
+:root { --green:#0b3f3a; --mint:#e6f1ec; --line:#cfdcd6; --ink:#10231f; --soft:#4b615b; --ok:#0e7a55; --due:#c98a00; --miss:#cf3026 }
 * { box-sizing:border-box; min-width:0 }
-html,body { height:100%; margin:0 }
-body { background:var(--ground); color:var(--ink); font:400 17px/1.45 Atkinson,"Segoe UI",system-ui,sans-serif; display:flex; flex-direction:column; overflow:hidden }
-h1,h2,h3,p,ul { margin:0; padding:0 }
-button { font:inherit; cursor:pointer; border-radius:var(--r); border:1px solid var(--line); background:var(--panel); color:var(--ink); padding:8px 14px; min-height:40px }
-button:hover { border-color:var(--ink) }
-button:focus-visible, video:focus-visible { outline:3px solid #f0a526; outline-offset:2px }
-.muted { color:var(--muted) }
-.tag { display:inline-block; font-size:13px; padding:2px 8px; border-radius:99px; background:var(--amber-t); color:var(--amber); font-weight:700; vertical-align:middle }
-/* top bar */
-header { display:flex; align-items:center; gap:14px; padding:10px 22px; background:var(--ink); color:#fff; flex-wrap:wrap }
-header h1 { font-size:19px; font-weight:700; white-space:nowrap }
-header .scene { color:#b9c8d0; font-size:17px; flex:1 1 260px }
-header button { background:transparent; color:#fff; border-color:#4b6170 }
-header button:hover { border-color:#fff }
-header button.play { background:#fff; color:var(--ink); font-weight:700 }
-.dots { display:flex; gap:6px }
-.dots i { width:10px; height:10px; border-radius:50%; background:#4b6170; cursor:pointer }
-.dots i.on { background:#fff }
-main { flex:1; position:relative; overflow:auto }
-section.scene { display:none; padding:20px 26px 26px; max-width:1680px; margin:0 auto; min-height:100% }
-section.scene.on { display:block }
-.title { display:flex; align-items:center; gap:14px; margin-bottom:14px }
-.title h2 { font-size:30px; line-height:1.1; letter-spacing:-.01em }
-.arrow { display:inline-grid; place-items:center start; flex:none; width:46px; height:34px; padding-left:12px; color:#fff; background:var(--ink); font-weight:800; font-size:19px; clip-path:polygon(0 0,70% 0,100% 50%,70% 100%,0 100%) }
-.lead { font-size:19px; max-width:90ch; margin-bottom:16px }
-.grid { display:grid; gap:16px }
-.g2 { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) }
-.g3 { grid-template-columns:repeat(3,minmax(0,1fr)) }
-.card { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:14px 16px }
-.card h3 { font-size:18px; margin-bottom:8px }
-.vid { position:relative; background:#0c171e; border-radius:var(--r); overflow:hidden; aspect-ratio:16/10 }
-.vid video { width:100%; height:100%; object-fit:contain; display:block }
-.missing { position:absolute; inset:0; display:none; place-items:center; text-align:center; color:#cfe0e8; padding:20px; font-size:18px }
-.missing code { color:#fff; background:#23394a; padding:2px 6px; border-radius:3px }
-.vid.none .missing { display:grid }
-.vid.none video { visibility:hidden }
-.overlay { position:absolute; left:12px; top:12px; right:12px; display:flex; gap:8px; flex-wrap:wrap; pointer-events:none }
-.chip { background:rgba(12,23,30,.82); color:#fff; padding:6px 10px; border-radius:var(--r); font-size:15px; font-weight:700 }
-.chip.bad { background:var(--red) } .chip.good { background:var(--green) } .chip.warn { background:var(--amber) }
-/* architecture diagram (scene 1) */
-.archfig { margin:0 }
-.archfig svg { display:block; width:100%; height:auto; max-height:calc(100vh - 190px); color:var(--ink) }
-.archfig figcaption { color:var(--muted); font-size:15px; margin-top:6px }
-.dg text { fill:var(--ink); font-family:inherit }
-.dg .ttl { font-size:23px; font-weight:700 }
-.dg .sub { font-size:16px; fill:var(--muted) }
-.dg .lbl { font-size:16px }
-.dg .bold { font-weight:700 }
-.dg .sm { font-size:14px; fill:var(--muted) }
-.dg .al { font-size:15px; fill:var(--blue); font-weight:700 }
-.dg .num { font-size:15px; font-weight:800; fill:#fff }
-.dg .pnl { fill:var(--panel); stroke:var(--line); stroke-width:1.5 }
-.dg .core { fill:#e3edf9; stroke:#9cb8e3; stroke-width:1.5 }
-.dg .rules { fill:var(--ink) } .dg .rules text, .dg text.inv { fill:#fff }
-.dg .edge { fill:#dde5ea; stroke:#b7c4cc; stroke-width:1.5 }
-.dg .out { fill:var(--panel); stroke:var(--ink); stroke-width:1.5 }
-.dg .flow { stroke:var(--blue); stroke-width:3; fill:none; stroke-dasharray:10 7; animation:dash 1s linear infinite }
-@keyframes dash { to { stroke-dashoffset:-17 } }
-.dg .ping { fill:none; stroke:var(--blue); stroke-width:2.5; transform-box:fill-box; transform-origin:center; animation:pingr 1.8s ease-out infinite }
-.dg .ping.d2 { animation-delay:.6s }
-@keyframes pingr { from { transform:scale(1); opacity:.9 } to { transform:scale(3.2); opacity:0 } }
-.dg .wave { fill:none; stroke:var(--blue); stroke-width:3.5; stroke-linecap:round; animation:wv 1.5s ease-in-out infinite }
-.dg .wave.w2 { animation-delay:.25s } .dg .wave.w3 { animation-delay:.5s }
-@keyframes wv { 0%,100% { opacity:.2 } 40% { opacity:1 } }
-/* ward map */
-.ward { position:relative; background:#f4f7f8; border:1px solid var(--line); border-radius:var(--r); aspect-ratio:16/9; overflow:hidden }
-.ward .room { position:absolute; inset:6% 4%; border:3px solid #9fb0ba; border-radius:6px }
-.ward .door { position:absolute; left:4%; top:42%; width:3%; height:16%; background:#f4f7f8; border-left:6px solid #6b7f8b }
-.bed { position:absolute; width:20%; height:30%; background:#fff; border:2px solid #7f939e; border-radius:8px }
-.bed::after { content:""; position:absolute; left:8%; right:8%; top:8%; height:20%; background:#dfe7ec; border-radius:6px }
-.bed .zone { position:absolute; inset:-18%; border:2px dashed #7aa4d6; border-radius:14px }
-.bed label { position:absolute; bottom:-30px; left:0; right:0; text-align:center; font-weight:700; font-size:15px }
-.disp { position:absolute; width:4%; aspect-ratio:1; background:#1f5fbf; border-radius:6px; color:#fff; font-size:11px; display:grid; place-items:center; font-weight:700 }
-.reader { position:absolute; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:50%; background:var(--ink) }
-.reader i { position:absolute; inset:0; border-radius:50%; border:2px solid var(--blue); opacity:0 }
-.reader.ping i { animation:ring 1.6s ease-out infinite }
-.reader.ping i:nth-child(2) { animation-delay:.5s }
+html,body { height:100%; margin:0; overflow:hidden; background:var(--green) }
+body { font:400 24px/1.4 Atkinson,"Segoe UI",system-ui,sans-serif; color:var(--ink) }
+h1,h2,h3,p,ol,ul { margin:0; padding:0 }
+ol,ul { list-style:none }
+#stage { position:absolute; left:50%; top:50%; width:1600px; height:900px; transform-origin:0 0; overflow:hidden; background:#fff }
+.scene { position:absolute; inset:0 0 60px; background:#fff; opacity:0; visibility:hidden; transition:opacity .5s, visibility .5s }
+.scene.on { opacity:1; visibility:visible }
+.scene.dark { background:var(--green); color:#fff }
+h2 { font-size:46px; font-weight:650; line-height:1.1; letter-spacing:-.015em }
+.head { position:absolute; left:72px; top:52px; right:72px }
+.small { font-size:18px; color:var(--soft) }
+.dark .small { color:#b7d0c8 }
+.num { font-variant-numeric:tabular-nums }
+button { font:inherit; color:inherit; cursor:pointer; border:0; background:none; padding:0 }
+button:focus-visible { outline:3px solid #e0a100; outline-offset:3px; border-radius:3px }
+/* chapters */
+nav { position:absolute; left:0; right:0; bottom:0; height:60px; display:flex; align-items:center; padding:0 40px 0 72px; background:#fff; border-top:1px solid var(--line); font-size:18px }
+nav ol { display:flex; gap:38px; flex:1 }
+nav li button { height:60px; color:var(--soft); border-top:4px solid transparent; border-bottom:4px solid transparent }
+nav li button:hover { color:var(--ink) }
+nav li.on button { color:var(--ink); font-weight:700; border-bottom-color:var(--ok) }
+nav .group { display:flex; gap:6px }
+nav .ctl { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; color:var(--green) }
+nav .ctl:hover { background:var(--mint) }
+nav .ctl svg { width:24px; height:24px }
+/* drawn rooms: people are built by figure(), moved by walk(), posed by a class */
+.room { position:absolute; inset:0; width:100%; height:100%; display:block }
+svg text { font-family:inherit; fill:var(--ink) }
+svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
+.who { transition:transform 1s linear, opacity .5s }
+.left .flip { transform:scaleX(-1) }
+.arm, .fore { transition:transform .35s }
+.walk .body { animation:bob .36s ease-in-out infinite alternate }
+.walk .leg, .walk .arm { animation:swing .72s ease-in-out infinite alternate }
+.walk .leg.b, .walk .arm.f { animation-direction:alternate-reverse }
+.walk .arm { --a:18deg }
+.wash .arm { transform:rotate(-30deg) }
+.wash .fore { transform:rotate(-54deg) }
+.wash .fore.f { animation:rubbing .3s ease-in-out infinite alternate }
+.reach .arm.f { transform:rotate(-52deg) }
+.reach .fore.f { transform:rotate(-14deg) }
+.leaf { transition:transform .6s ease-in-out }
+.open .leaf { transform:scaleX(.16) }
+.run { opacity:0; transition:opacity .3s }
+.on > .run { opacity:1 }
+.run .drops { stroke-dasharray:7 5; animation:drops .35s linear infinite }
+.rfid circle { fill:none; stroke:var(--ok); stroke-width:3; opacity:0; transform-box:fill-box; transform-origin:center }
+.rfid .led { fill:#8aa39b; stroke:none; opacity:1 }
+.rfid.ping .ring { animation:ring 1.6s ease-out infinite }
+.rfid.ping .ring + .ring { animation-delay:.5s }
+.rfid.ping .led { fill:#3ddc91 }
+.area { fill:rgba(11,63,58,.04); stroke:#86a79d; stroke-width:2; stroke-dasharray:8 7; transition:all .4s }
+.area.in { fill:rgba(14,122,85,.14); stroke:var(--ok); stroke-dasharray:none }
+.area.due { fill:rgba(224,161,0,.18); stroke:var(--due); stroke-dasharray:none }
+.area.miss { fill:rgba(207,48,38,.16); stroke:var(--miss); stroke-dasharray:none }
+.ecg { stroke-dasharray:60 12; animation:ecg 2s linear infinite }
+.horn path { fill:none; stroke:var(--miss); stroke-width:5; stroke-linecap:round; opacity:0 }
+.horn .lamp { fill:#4b615b }
+.horn.beep .lamp { fill:#ff4a3d }
+.horn.beep path { animation:wave .5s ease-out 3 }
+@keyframes bob { to { transform:translateY(-3px) } }
+@keyframes swing { from { transform:rotate(var(--a,25deg)) } to { transform:rotate(calc(-1 * var(--a,25deg))) } }
+@keyframes rubbing { from { transform:rotate(-46deg) } to { transform:rotate(-62deg) } }
+@keyframes drops { to { stroke-dashoffset:-12 } }
 @keyframes ring { from { transform:scale(1); opacity:.9 } to { transform:scale(5); opacity:0 } }
-.person { position:absolute; width:38px; height:38px; margin:-19px 0 0 -19px; border-radius:50%; display:grid; place-items:center; color:#fff; font-weight:800; font-size:14px; transition:left 1.6s ease-in-out, top 1.6s ease-in-out; box-shadow:0 0 0 3px #fff }
-.log { font-size:15px; max-height:330px; overflow:auto }
-.log li { list-style:none; padding:6px 0; border-bottom:1px solid #e3e9ec; display:grid; grid-template-columns:72px 1fr; gap:8px }
-.log li time { color:var(--muted); font-variant-numeric:tabular-nums }
-.log li.good b { color:var(--green) } .log li.bad b { color:var(--red) } .log li.warn b { color:var(--amber) }
-.badge { display:grid; grid-template-columns:64px 1fr; gap:12px; align-items:center }
-.badge .face { width:64px; height:64px; border-radius:8px; display:grid; place-items:center; color:#fff; font-size:24px; font-weight:800 }
-.rules td, .rules th { text-align:left; padding:5px 6px; border-bottom:1px solid #e3e9ec; font-size:15px; vertical-align:top }
-/* steps */
-.steps { display:grid; gap:6px }
-.step { display:grid; grid-template-columns:28px minmax(0,1fr) 62px; gap:10px; align-items:center; padding:6px 8px; border-radius:var(--r); border:2px solid transparent }
-.step .n { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:#dbe3e7; font-weight:800; font-size:14px }
-.step .bar { height:7px; background:#e1e7ea; border-radius:9px; overflow:hidden; margin-top:4px }
-.step .bar i { display:block; height:100%; width:0; background:var(--green); transition:width .3s }
-.step .t { text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); font-size:15px }
-.step.now { border-color:var(--blue); background:#eef4fc }
-.step.done .n { background:var(--green); color:#fff }
-.step.miss { background:var(--red-t) } .step.miss .n { background:var(--red); color:#fff }
-.timer { margin-top:10px }
-.timer .track { height:12px; background:#e1e7ea; border-radius:9px; overflow:hidden }
-.timer .track i { display:block; height:100%; width:0; background:var(--blue); transition:width .3s }
-.verdict { margin-top:12px; padding:12px 14px; border-radius:var(--r); font-size:18px; display:none }
-.verdict.pass { display:block; background:var(--green-t); color:var(--green) }
-.verdict.fail { display:block; background:var(--red-t); color:var(--red) }
-.verdict b { font-size:22px; display:block }
-.phone { position:absolute; right:14px; bottom:14px; width:250px; border:10px solid #1b262d; border-radius:26px; background:#fff; padding:14px 12px; box-shadow:0 8px 24px rgba(0,0,0,.15); transform:translateY(20px); opacity:0; transition:all .4s }
-.phone.show { transform:none; opacity:1 }
-.phone .note { background:#f1f4f6; border-radius:12px; padding:10px; font-size:14px }
-.phone .note b { display:block; color:var(--red) }
-/* traffic light and buzzer */
-.bedpanel { display:grid; grid-template-columns:auto 1fr; gap:16px; align-items:center }
-.light { background:#1b262d; border-radius:16px; padding:10px; display:grid; gap:10px; width:76px }
-.light i { width:56px; height:56px; border-radius:50%; background:#33424b; transition:all .2s }
-.light.green i.g { background:#2ecc5a; box-shadow:0 0 22px #2ecc5a }
-.light.amber i.a { background:#ffb300; box-shadow:0 0 22px #ffb300 }
-.light.red i.r { background:#ff3b30; box-shadow:0 0 26px #ff3b30 }
-.buzzer { display:flex; align-items:center; gap:10px; font-weight:700 }
-.buzzer .b { width:34px; height:34px; border-radius:50%; background:#33424b; position:relative }
-.buzzer.on .b { background:var(--red); animation:buzz .25s linear infinite }
-@keyframes buzz { 50% { transform:scale(1.18) } }
-.tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px }
-.tabs button.on { background:var(--ink); color:#fff; border-color:var(--ink) }
-.state { font-size:20px; font-weight:800 }
-/* sync lanes */
-.lanes { position:relative; background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:14px 16px 8px }
-.lane { display:grid; grid-template-columns:170px minmax(0,1fr); align-items:center; min-height:58px; border-bottom:1px solid #e3e9ec }
-.lane > b { font-size:15px }
-.track2 { position:relative; height:44px }
-.ev { position:absolute; top:6px; transform:translateX(-50%); padding:5px 8px; border-radius:var(--r); font-size:13px; font-weight:700; white-space:nowrap; opacity:.15; transition:opacity .3s }
-.ev.on { opacity:1 }
-.ev.good { background:var(--green-t); color:var(--green) } .ev.bad { background:var(--red-t); color:var(--red) }
-.ev.warn { background:var(--amber-t); color:var(--amber) } .ev.info { background:#e3edf9; color:var(--blue) }
-.win { position:absolute; top:4px; bottom:4px; background:repeating-linear-gradient(45deg,#dff2e5 0 6px,#eef8f1 6px 12px); border:1px solid #9fd3ae; border-radius:4px; opacity:.15; transition:opacity .3s }
-.win.on { opacity:1 }
-.cursor { position:absolute; top:8px; bottom:30px; width:2px; background:var(--blue); left:0 }
-.axis { display:grid; grid-template-columns:170px minmax(0,1fr) }
-.axis div { position:relative; height:22px; font-size:13px; color:var(--muted) }
-.axis div span { position:absolute; transform:translateX(-50%); white-space:nowrap }
-/* report and dashboard */
-.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:14px }
-.kpi { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:12px 14px }
-.kpi b { display:block; font-size:34px; line-height:1.1 }
-.kpi span { color:var(--muted); font-size:15px }
-.hbar { display:grid; grid-template-columns:150px minmax(0,1fr) 52px; gap:10px; align-items:center; margin:6px 0; font-size:15px }
-.hbar .tr { height:14px; background:#e1e7ea; border-radius:9px; overflow:hidden }
-.hbar .tr i { display:block; height:100%; border-radius:9px }
-.hbar em { font-style:normal; text-align:right; font-variant-numeric:tabular-nums; font-weight:700 }
-.people { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px }
-.people button.on { background:var(--ink); color:#fff; border-color:var(--ink) }
-.privacy { margin-top:14px; font-size:15px; color:var(--muted) }
-@media (max-width:1000px) { .g2,.g3 { grid-template-columns:minmax(0,1fr) } body { overflow:auto } .lane,.axis { grid-template-columns:110px minmax(0,1fr) } }
-@media (prefers-reduced-motion:reduce) { .reader.ping i, .buzzer.on .b, .dg .flow, .dg .ping, .dg .wave { animation:none } .person { transition:none } }
+@keyframes ecg { to { stroke-dashoffset:-72 } }
+@keyframes wave { 0%,100% { opacity:0 } 40% { opacity:1 } }
+/* staff badge and status, on the wall at the right */
+.side { position:absolute; right:56px; top:150px; width:306px }
+.id { background:#fff; border-radius:12px; overflow:hidden; border:1px solid var(--line); transform:translateY(-30px); opacity:0; transition:transform .5s, opacity .4s }
+.id.on { transform:none; opacity:1 }
+.id .top { height:38px; background:var(--green); display:grid; place-items:center }
+.id .top::after { content:""; width:64px; height:9px; border-radius:5px; background:#fff }
+.id .pic { height:176px; background:#d5e5de }
+.id .pic svg { display:block; width:100%; height:100% }
+.id .txt { padding:14px 20px 16px; font-size:20px; color:var(--soft) }
+.id b { display:block; font-size:27px; line-height:1.2; color:var(--ink) }
+.state { margin-top:16px; padding:16px 20px; border-radius:12px; background:#fff; border:1px solid var(--line); font-size:20px; line-height:1.3; transition:background .3s, color .3s; min-height:112px }
+.state b { display:block; font-size:26px; margin-bottom:4px }
+.state.ok { background:var(--ok); color:#fff }
+.state.due { background:#f3b61f; color:#2b2000 }
+/* title */
+#s-title .room { left:600px; width:1000px }
+#s-title .words { position:absolute; left:0; top:0; bottom:0; width:660px; background:var(--green); color:#fff; padding:196px 64px 0 72px }
+#s-title h1 { font-size:90px; line-height:.98; font-weight:700; letter-spacing:-.03em }
+#s-title p { margin-top:30px; font-size:28px; line-height:1.35; color:#d6e6e0 }
+#s-title .go { margin-top:44px; height:60px; padding:0 30px; border-radius:6px; background:#fff; color:var(--green); font-weight:700 }
+#s-title .go:hover { background:var(--mint) }
+/* problem */
+#s-problem h2 { max-width:690px }
+.facts { position:absolute; left:72px; top:206px; width:700px }
+.facts li { display:grid; grid-template-columns:262px 1fr; gap:24px; align-items:center; height:132px; border-top:1px solid #2c6a60; opacity:0; transition:opacity .7s }
+.facts li.on { opacity:1 }
+.facts b { font-size:56px; line-height:1; letter-spacing:-.03em; white-space:nowrap }
+.facts span { font-size:22px; line-height:1.35 }
+.facts .bad b { color:#ff8d80 }
+.facts .good b { color:#8be0bb }
+#crowd { position:absolute; left:870px; top:52px; width:658px; height:690px }
+#crowd g { color:#5d8f85; transition:color .5s }
+#crowd g.ill { color:#ff6a5b }
+#crowd g.safe { color:#8be0bb }
+.source { position:absolute; left:72px; bottom:26px }
+/* solution */
+.wire { fill:none; stroke:var(--ok); stroke-width:5; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1; transition:stroke-dashoffset 1.1s ease-in-out }
+.wire.on { stroke-dashoffset:0 }
+.part { opacity:0; transition:opacity .7s }
+.part.on { opacity:1 }
+.tip { fill:none; stroke:var(--ok); stroke-width:5; stroke-linecap:round; stroke-linejoin:round }
+.mod { position:absolute; top:142px; width:432px }
+.mod span { display:block; color:var(--ok); font-weight:700 }
+.mod h3 { font-size:38px; line-height:1.15; font-weight:700; margin-bottom:6px }
+.then { position:absolute; left:0; right:0; bottom:0; height:92px; background:var(--green); color:#fff; display:grid; place-items:center; font-size:26px }
+/* recordings */
+.film { position:absolute; left:72px; top:146px; background:#10231f }
+.film video { display:block; width:100%; height:100%; object-fit:cover }
+.film .none { position:absolute; inset:0; display:none; place-items:center; color:#fff }
+.film.lost .none { display:grid }
+.beside { position:absolute; right:72px; top:140px }
+.beside h3 { font-size:30px; line-height:1.2 }
+.under { position:absolute; left:72px }
+.steps { margin-top:10px }
+.steps li { display:grid; grid-template-columns:42px 1fr 90px; align-items:center; height:70px; border-bottom:1px solid var(--line); position:relative }
+.steps i { position:absolute; left:0; bottom:-2px; height:3px; width:0; background:var(--ok); transition:width .3s }
+.steps .t { text-align:right; color:var(--soft) }
+.steps svg, .list svg { width:28px; height:28px; opacity:0; color:var(--ok) }
+.steps .done svg { opacity:1 }
+.steps .now { font-weight:700 }
+.steps .miss, .steps .miss .t { color:var(--miss); font-weight:700 }
+.verdict { margin-top:28px; opacity:0; transition:opacity .5s }
+.verdict.on { opacity:1 }
+.verdict b { display:block; font-size:52px; line-height:1.1; color:var(--ok) }
+.verdict.bad b { color:var(--miss) }
+.list li { border-bottom:1px solid var(--line) }
+.list button { display:grid; grid-template-columns:34px 1fr 30px; align-items:center; width:100%; padding:20px 0; text-align:left; color:var(--soft) }
+.list button:hover { color:var(--ink) }
+.list .on button { color:var(--ink); font-weight:700 }
+.list .ok svg { opacity:1 }
+.list .now { grid-column:2/4; font-weight:400; font-size:22px; height:0; overflow:hidden; opacity:0; transition:height .3s, opacity .3s }
+.list .on .now { height:38px; opacity:1 }
+.list .now.good { color:var(--ok); font-weight:700 }
+.list .now.due { color:#8a5e00; font-weight:700 }
+.chain li { padding:18px 0; border-bottom:1px solid var(--line); opacity:.25; transition:opacity .4s; color:var(--soft) }
+.chain li.on { opacity:1 }
+.chain b { display:block; font-size:27px; color:var(--ink) }
+.found { margin-top:24px; padding:22px 24px; background:var(--miss); color:#fff; opacity:0; transition:opacity .3s; font-size:22px; line-height:1.35 }
+.found.on { opacity:1 }
+.found b { display:block; font-size:36px; line-height:1.15; margin-bottom:6px }
+.again { margin-top:20px; color:var(--ok); font-weight:700 }
+.again:hover { text-decoration:underline }
+/* accuracy */
+.big { position:absolute; left:72px; top:178px; width:600px }
+.big > b { display:block; font-size:200px; line-height:.95; letter-spacing:-.05em; color:var(--ok) }
+.big .two { display:grid; grid-template-columns:150px 1fr; gap:24px; align-items:center; margin-top:40px; padding-top:30px; border-top:1px solid var(--line) }
+.big .two b { font-size:64px; line-height:1; letter-spacing:-.03em }
+.bars { position:absolute; right:72px; top:196px; width:770px }
+.bars h3 { font-size:24px; margin-bottom:14px }
+.bars li { display:grid; grid-template-columns:200px 1fr 46px; gap:16px; align-items:center; height:62px }
+.bars .track { height:28px; background:var(--mint) }
+.bars .track i { display:block; height:100%; width:0; background:var(--ok); transition:width 1.1s ease-out }
+.bars .v { font-weight:700; text-align:right }
+.foot { position:absolute; left:72px; right:72px; bottom:40px; padding-top:22px; border-top:1px solid var(--line) }
+/* dashboard */
+.board { position:absolute; left:72px; right:72px; top:140px; display:grid; grid-template-columns:1.1fr 1fr; gap:0 72px; align-content:start }
+.figs { grid-column:1/3; display:grid; grid-template-columns:repeat(4,1fr); gap:24px; border-top:2px solid var(--ink); border-bottom:1px solid var(--line); padding:16px 0 18px; margin-bottom:26px; font-size:22px }
+.figs b { display:block; font-size:62px; line-height:1.05; letter-spacing:-.03em }
+.board h3 { font-size:26px; margin-bottom:8px }
+.rowm { display:grid; grid-template-columns:282px 1fr 124px; gap:16px; align-items:center; height:56px; font-size:21px }
+.rowm .track { display:flex; height:26px; gap:2px }
+.rowm .v { font-size:19px; color:var(--soft); text-align:right; white-space:nowrap }
+.key { display:flex; gap:26px; margin-top:12px }
+.key i { display:inline-block; width:16px; height:16px; margin-right:8px; vertical-align:-1px }
+.flags li { display:grid; grid-template-columns:1fr 124px; gap:18px; align-items:center; border-bottom:1px solid var(--line); min-height:66px; font-size:19px; line-height:1.3; padding:7px 0 }
+.flags .v { text-align:right; color:var(--soft) }
+.flags .yes { background:var(--miss); color:#fff; padding:12px 16px; border:0 }
+.flags .yes .v { color:#fff; font-weight:700 }
+/* close */
+.cols { position:absolute; left:72px; right:72px; top:176px; display:grid; grid-template-columns:1fr 1fr; gap:88px }
+.cols h3 { font-size:34px; margin-bottom:14px }
+.cols li { padding:19px 0; border-top:1px solid #2c6a60; font-size:25px; line-height:1.35 }
+@media (prefers-reduced-motion:reduce) { .walk *, .wash *, .run *, .rfid *, .ecg, .horn path { animation:none !important } .who, .leaf, .wire { transition:none !important } }
 </style>
 </head>
 <body>
-<header>
-  <h1>Hand Hygiene Monitor</h1>
-  <span class="scene" id="scenetitle"></span>
-  <div class="dots" id="dots"></div>
-  <button id="prev" aria-label="Previous scene">◀ Back</button>
-  <button id="next" aria-label="Next scene">Next ▶</button>
-  <button id="play" class="play">▶ Play story</button>
-  <button id="mute" aria-pressed="false">🔔 Sound on</button>
-</header>
-<main id="main">
+<div id="stage">
 
-<!-- 1 -->
-<section class="scene" data-title="The system" data-hold="20">
-  <div class="title"><span class="arrow">1</span><h2>One ward, end to end</h2></div>
-  <figure class="archfig">
-  <svg class="dg" viewBox="0 0 1600 780" role="img" aria-label="Architecture: badge sensor modules, wash-station cameras and ward cameras on the ward feed one edge laptop, which runs the staff locator, the hand-rub technique module, the patient-zone module and the rules engine, and sends events to the ward dashboard, the phone and the traffic light and buzzer at the bed.">
-    <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--blue)"/></marker></defs>
-
-    <!-- 1 badge sensor module -->
-    <g>
-      <rect class="pnl" x="0" y="0" width="500" height="290" rx="8"/>
-      <circle cx="34" cy="32" r="15" fill="currentColor"/><text class="num" x="34" y="37" text-anchor="middle">1</text>
-      <text class="ttl" x="58" y="40">Badge sensor module</text>
-      <text class="sub" x="24" y="68">Staff recognised when their badge is in range</text>
-      <circle cx="110" cy="112" r="18" fill="currentColor"/>
-      <rect x="84" y="134" width="52" height="78" rx="16" fill="currentColor"/>
-      <path d="M96 136 L118 154 L126 136" stroke="#fff" stroke-width="2" fill="none"/>
-      <rect x="108" y="152" width="22" height="28" rx="3" fill="#fff" style="stroke:var(--blue)" stroke-width="2"/>
-      <line x1="112" y1="161" x2="126" y2="161" style="stroke:var(--blue)" stroke-width="2"/><line x1="112" y1="168" x2="121" y2="168" style="stroke:var(--blue)" stroke-width="2"/>
-      <text class="sm" x="110" y="240" text-anchor="middle">Staff badge</text>
-      <path class="wave" d="M160 146 Q172 166 160 186"/>
-      <path class="wave w2" d="M180 134 Q198 166 180 198"/>
-      <path class="wave w3" d="M200 122 Q224 166 200 210"/>
-      <rect x="262" y="110" width="92" height="110" rx="12" fill="#dfe7ec" stroke="currentColor" stroke-width="2"/>
-      <circle cx="308" cy="150" r="20" fill="none" style="stroke:var(--blue)" stroke-width="3"/>
-      <circle cx="308" cy="150" r="8" fill="none" style="stroke:var(--blue)" stroke-width="3"/>
-      <circle class="ping" cx="308" cy="150" r="20"/><circle class="ping d2" cx="308" cy="150" r="20"/>
-      <circle cx="308" cy="200" r="6" style="fill:var(--green)"/>
-      <text class="sm" x="308" y="240" text-anchor="middle">Reader</text>
-      <text class="lbl bold" x="372" y="136">RFID or BLE</text>
-      <text class="sm" x="372" y="158">ESP32 + RC522</text>
-      <text class="lbl bold" x="372" y="190">Range ≈ 1 m</text>
-      <text class="sm" x="372" y="212">ID, role, place</text>
-      <text class="lbl" x="24" y="274">At the ward door, every dispenser and every bed</text>
-    </g>
-
-    <!-- 2 wash station -->
-    <g transform="translate(550 0)">
-      <rect class="pnl" x="0" y="0" width="500" height="290" rx="8"/>
-      <circle cx="34" cy="32" r="15" fill="currentColor"/><text class="num" x="34" y="37" text-anchor="middle">2</text>
-      <text class="ttl" x="58" y="40">Wash station</text>
-      <text class="sub" x="24" y="68">A camera grades the rub: 7 steps and time</text>
-      <polygon points="230,132 52,184 160,230" style="fill:var(--blue);stroke:var(--blue)" fill-opacity=".13" stroke-dasharray="5 4" stroke-width="1.5"/>
-      <rect x="70" y="92" width="58" height="78" rx="8" fill="#fff" stroke="currentColor" stroke-width="2"/>
-      <rect x="84" y="106" width="30" height="22" rx="3" fill="#cfe0f5"/>
-      <rect x="92" y="170" width="14" height="10" fill="currentColor"/>
-      <text class="sm" x="99" y="87" text-anchor="middle">Sanitiser</text>
-      <ellipse cx="90" cy="202" rx="26" ry="11" fill="#d9a77f" transform="rotate(-12 90 202)"/>
-      <ellipse cx="114" cy="205" rx="26" ry="11" fill="#c99068" transform="rotate(12 114 205)"/>
-      <path d="M40 224 L176 224 L162 250 L54 250 Z" fill="#dfe7ec" stroke="currentColor" stroke-width="1.5"/>
-      <line x1="252" y1="80" x2="252" y2="98" stroke="currentColor" stroke-width="4"/>
-      <rect x="222" y="96" width="62" height="34" rx="6" fill="currentColor"/>
-      <circle cx="232" cy="126" r="9" fill="#33424b" stroke="#fff" stroke-width="2"/>
-      <text class="lbl bold" x="300" y="112">Camera above</text>
-      <text class="sm" x="300" y="134">sees hands only</text>
-      <rect x="300" y="160" width="40" height="56" rx="8" fill="#dfe7ec" stroke="currentColor" stroke-width="2"/>
-      <circle cx="320" cy="180" r="9" fill="none" style="stroke:var(--blue)" stroke-width="2.5"/>
-      <circle class="ping" cx="320" cy="180" r="9"/>
-      <circle cx="320" cy="204" r="4" style="fill:var(--green)"/>
-      <text class="lbl bold" x="352" y="184">Badge reader</text>
-      <text class="sm" x="352" y="206">who is rubbing</text>
-      <text class="lbl" x="24" y="274">Over every sanitiser and basin: phone or USB camera</text>
-    </g>
-
-    <!-- 3 bed -->
-    <g transform="translate(1100 0)">
-      <rect class="pnl" x="0" y="0" width="500" height="290" rx="8"/>
-      <circle cx="34" cy="32" r="15" fill="currentColor"/><text class="num" x="34" y="37" text-anchor="middle">3</text>
-      <text class="ttl" x="58" y="40">Bed: patient zone</text>
-      <text class="sub" x="24" y="68">The ward camera recognises the 5 moments</text>
-      <line x1="20" y1="84" x2="480" y2="84" stroke="#9fb0ba" stroke-width="3"/>
-      <polygon points="70,104 146,234 414,234" style="fill:var(--blue)" fill-opacity=".08"/>
-      <path d="M46 84 A24 24 0 0 0 94 84 Z" fill="currentColor"/>
-      <circle cx="70" cy="99" r="6" fill="#33424b" stroke="#fff" stroke-width="1.5"/>
-      <text class="lbl bold" x="104" y="108">Ceiling camera</text>
-      <rect x="146" y="130" width="268" height="104" rx="14" fill="none" style="stroke:var(--blue)" stroke-width="2" stroke-dasharray="8 6"/>
-      <text class="al" x="412" y="124" text-anchor="end">Bed zone</text>
-      <rect x="170" y="152" width="220" height="58" rx="10" fill="#fff" stroke="currentColor" stroke-width="2"/>
-      <rect x="180" y="162" width="40" height="38" rx="7" fill="#dfe7ec"/>
-      <rect x="232" y="158" width="150" height="46" rx="8" fill="#e7eef7"/>
-      <rect x="430" y="120" width="34" height="92" rx="8" fill="currentColor"/>
-      <circle cx="447" cy="140" r="9" fill="#5b2b28"/><circle cx="447" cy="166" r="9" fill="#5b4a22"/><circle cx="447" cy="192" r="9" fill="#2ecc5a"/>
-      <text class="sm" x="447" y="232" text-anchor="middle">Light</text>
-      <text class="lbl" x="24" y="274">Badge reader, traffic light and buzzer at each bed end</text>
-    </g>
-
-    <!-- ward to laptop -->
-    <line class="flow" x1="250" y1="292" x2="250" y2="414" marker-end="url(#ah)"/>
-    <line class="flow" x1="800" y1="292" x2="800" y2="414" marker-end="url(#ah)"/>
-    <line class="flow" x1="1350" y1="292" x2="1350" y2="414" marker-end="url(#ah)"/>
-    <text class="al" x="264" y="336">badge ID, reader, time</text>
-    <text class="al" x="814" y="336">hand video</text><text class="sm" x="814" y="356">processed, then dropped</text>
-    <text class="al" x="1364" y="336">ward video</text><text class="sm" x="1364" y="356">processed, then dropped</text>
-
-    <!-- edge laptop -->
-    <rect class="edge" x="0" y="380" width="1600" height="258" rx="10"/>
-    <text class="lbl bold" x="20" y="406">Edge laptop on the ward</text>
-    <text class="sm" x="1580" y="406" text-anchor="end">no video stored</text>
-    <rect class="core" x="50" y="420" width="400" height="82" rx="8"/>
-    <text class="lbl bold" x="250" y="452" text-anchor="middle" style="font-size:19px">Staff locator</text>
-    <text class="sm" x="250" y="480" text-anchor="middle" style="font-size:15px">badge → person, role, where they are</text>
-    <rect class="core" x="600" y="420" width="400" height="82" rx="8"/>
-    <text class="lbl bold" x="800" y="452" text-anchor="middle" style="font-size:19px">Module A · hand-rub technique</text>
-    <text class="sm" x="800" y="480" text-anchor="middle" style="font-size:15px">7 WHO steps and rub time → pass or fail</text>
-    <rect class="core" x="1150" y="420" width="400" height="82" rx="8"/>
-    <text class="lbl bold" x="1350" y="452" text-anchor="middle" style="font-size:19px">Module B · patient zones</text>
-    <text class="sm" x="1350" y="480" text-anchor="middle" style="font-size:15px">pose, tracking, bed zones → the 5 moments</text>
-    <line class="flow" x1="250" y1="504" x2="250" y2="540" marker-end="url(#ah)"/>
-    <line class="flow" x1="800" y1="504" x2="800" y2="540" marker-end="url(#ah)"/>
-    <line class="flow" x1="1350" y1="504" x2="1350" y2="540" marker-end="url(#ah)"/>
-    <text class="al" x="264" y="528">who, where</text>
-    <text class="al" x="814" y="528">rub passed or failed</text>
-    <text class="al" x="1364" y="528">moment, bed, person</text>
-    <g class="rules">
-      <rect x="50" y="546" width="1500" height="74" rx="8"/>
-      <text x="800" y="576" text-anchor="middle" style="font-size:20px;font-weight:700">Rules engine</text>
-      <text x="800" y="603" text-anchor="middle" style="font-size:15px">each moment + that person's last passed rub (60 s before entering, 30 s after leaving) → compliant or missed</text>
-    </g>
-
-    <!-- laptop to outputs -->
-    <line class="flow" x1="250" y1="622" x2="250" y2="688" marker-end="url(#ah)"/>
-    <line class="flow" x1="800" y1="622" x2="800" y2="688" marker-end="url(#ah)"/>
-    <line class="flow" x1="1350" y1="622" x2="1350" y2="688" marker-end="url(#ah)"/>
-    <text class="al" x="264" y="664">events only</text>
-    <text class="al" x="814" y="664">on a miss</text>
-    <text class="al" x="1364" y="664">green, amber, red</text>
-    <rect class="out" x="50" y="694" width="400" height="80" rx="8"/>
-    <text class="lbl bold" x="250" y="726" text-anchor="middle" style="font-size:19px">Ward dashboard + reports</text>
-    <text class="sm" x="250" y="752" text-anchor="middle" style="font-size:15px">per person, role and moment</text>
-    <rect class="out" x="600" y="694" width="400" height="80" rx="8"/>
-    <text class="lbl bold" x="800" y="726" text-anchor="middle" style="font-size:19px">Phone notification</text>
-    <text class="sm" x="800" y="752" text-anchor="middle" style="font-size:15px">to the person, saying what was missed</text>
-    <rect class="out" x="1150" y="694" width="400" height="80" rx="8"/>
-    <text class="lbl bold" x="1350" y="726" text-anchor="middle" style="font-size:19px">Traffic light + buzzer at the bed</text>
-    <text class="sm" x="1350" y="752" text-anchor="middle" style="font-size:15px">green ok · amber rub now · red missed</text>
-  </svg>
-  <figcaption>Three kinds of sensor on the ward feed one laptop on site. It sends a light to the bed, an alert to the phone and events to the dashboard. Only events are stored, never video.</figcaption>
-  </figure>
+<section class="scene" id="s-title" data-chapter="">
+  <svg class="room" id="r-title" viewBox="300 -90 800 686" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  <div class="words"><h1>Hand Hygiene Monitor</h1><p>It knows who cleaned their hands, whether every step was done, and when it was missed.</p><button class="go" id="start">Start the presentation</button></div>
 </section>
 
-<!-- 2 -->
-<section class="scene" data-title="Arrival: badge recognised" data-hold="16" id="s-arrival">
-  <div class="title"><span class="arrow">2</span><h2>Staff recognised by badge when in range</h2><span class="tag">Simulated badge reads</span></div>
-  <div class="grid g2">
-    <div class="ward" id="ward">
-      <div class="room"></div><div class="door"></div>
-      <div class="bed" style="left:46%;top:16%"><div class="zone"></div><label>Bed A</label></div>
-      <div class="bed" style="left:46%;top:58%"><div class="zone"></div><label>Bed B</label></div>
-      <div class="disp" style="left:30%;top:22%">D1</div>
-      <div class="disp" style="left:30%;top:64%">D2</div>
-      <div class="reader" id="r-door" style="left:9%;top:50%"><i></i><i></i></div>
-      <div class="reader" id="r-d1" style="left:32%;top:20%"><i></i><i></i></div>
-      <div class="reader" id="r-bedA" style="left:56%;top:12%"><i></i><i></i></div>
-      <div class="reader" id="r-bedB" style="left:56%;top:54%"><i></i><i></i></div>
-      <div class="person" id="p-na" style="left:2%;top:50%;background:#1f5fbf">NA</div>
-      <div class="person" id="p-wb" style="left:2%;top:58%;background:#7b4fa0">WB</div>
-    </div>
-    <div class="grid" style="align-content:start">
-      <div class="card"><div class="badge"><div class="face" id="bface" style="background:#1f5fbf">NA</div><div><b id="bname">Waiting for a badge…</b><div class="muted" id="brole"></div></div></div></div>
-      <div class="card"><h3>Rules loaded for this role</h3><table class="rules"><tbody id="brules"><tr><td class="muted">Read when a badge comes in range.</td></tr></tbody></table></div>
-      <div class="card"><h3>Events</h3><ul class="log" id="arrlog"></ul></div>
-    </div>
+<section class="scene dark" id="s-problem" data-chapter="Problem" data-hold="17">
+  <div class="head"><h2>Unclean hands carry infections from patient to patient</h2></div>
+  <ol class="facts">
+    <li class="bad"><b>15 in 100</b><span>hospital patients in low- and middle-income countries catch an infection during their stay</span></li>
+    <li class="bad"><b>1 in 10</b><span>of the patients who catch one dies from it</span></li>
+    <li><b>Only 40%</b><span>of the needed hand cleanings are done on average, where no programme improves it</span></li>
+    <li class="good"><b>Up to 70%</b><span>of these infections can be prevented with clean hands and other basic measures</span></li>
+  </ol>
+  <svg id="crowd" viewBox="0 0 668 700" role="img" aria-label="100 patients. 15 become infected, and 10 of those infections could be prevented."></svg>
+  <p class="small source">World Health Organization: Global report on infection prevention and control, 2022; hand hygiene research agenda, 2023</p>
+</section>
+
+<section class="scene" id="s-solution" data-chapter="Solution" data-hold="14">
+  <svg class="room" id="r-solution" viewBox="-100 -230 1500 788" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A hospital in cross-section: wash station on the left, patient bed on the right, a doctor between them"></svg>
+  <div class="head"><h2>One system, two modules</h2></div>
+  <div class="mod part" data-s="2" style="left:72px"><span>Module 1</span><h3>Wash station</h3><p>Who is washing, and is every step done?</p></div>
+  <div class="mod part" data-s="4" style="left:1096px"><span>Module 2</span><h3>Patient bed</h3><p>Who is at the bed, and were their hands clean at the right moment?</p></div>
+  <div class="then part" data-s="5">Something missed? A beep at the bed, an alert to the ward admin, an entry on the dashboard.</div>
+</section>
+
+<section class="scene" id="s-station" data-chapter="Wash station" data-hold="18">
+  <svg class="room" id="r-station" viewBox="0 -90 1300 686" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A doctor, then a nurse, come in and wash their hands. An RFID reader recognises each of them."></svg>
+  <div class="head"><h2>The badge says who is at the basin</h2></div>
+  <div class="side"><div class="id" id="id1"><div class="top"></div><div class="pic"></div><div class="txt"><b></b><span></span></div></div><div class="state" id="st1"></div></div>
+</section>
+
+<section class="scene" id="s-good" data-chapter="Wash station" data-rub="best_wash">
+  <div class="head"><h2>The camera checks every step</h2></div>
+  <div class="film" style="width:840px;height:630px"><video playsinline muted preload="auto"></video><div class="none">videos/best_wash.mp4 is missing</div></div>
+  <p class="under small" style="top:788px">Recorded hand wash with the system's own result, shown at twice the speed</p>
+  <div class="beside" style="width:568px"><h3></h3><ol class="steps"></ol><div class="verdict"><b></b><span></span></div></div>
+</section>
+
+<section class="scene" id="s-bad" data-chapter="Wash station" data-rub="not_done_properly">
+  <div class="head"><h2>Missed steps are named</h2></div>
+  <div class="film" style="width:840px;height:630px"><video playsinline muted preload="auto"></video><div class="none">videos/not_done_properly.mp4 is missing</div></div>
+  <p class="under small" style="top:788px">Recorded hand wash with the system's own result, shown at twice the speed</p>
+  <div class="beside" style="width:568px"><h3></h3><ol class="steps"></ol><div class="verdict bad"><b></b><span></span></div></div>
+</section>
+
+<section class="scene" id="s-accuracy" data-chapter="Wash station" data-hold="15">
+  <div class="head"><h2>Tested on 42 hand washes by people it had never seen</h2></div>
+  <div class="big"><b>96%</b><p>of the steps that people did were recognised</p><div class="two"><b>86%</b><p>same pass or fail as the human experts, in 36 of 42 washes</p></div></div>
+  <div class="bars"><h3>Recognition score for each step, out of 100 (F1)</h3><ol id="scores"></ol></div>
+  <p class="foot">What we are improving: skipped steps. In this test the system caught 27% of them.</p>
+</section>
+
+<section class="scene" id="s-ward" data-chapter="Patient bed" data-hold="18">
+  <svg class="room" id="r-ward" viewBox="0 -90 1300 686" preserveAspectRatio="xMidYMax slice" role="img" aria-label="The doctor visits bed 1, rubs hands after leaving it, and goes to bed 2. Each bed has an RFID reader."></svg>
+  <div class="head"><h2>Every bed knows who is beside it</h2></div>
+  <div class="side"><div class="id" id="id2"><div class="top"></div><div class="pic"></div><div class="txt"><b></b><span></span></div></div><div class="state" id="st2"></div></div>
+</section>
+
+<section class="scene" id="s-moments" data-chapter="Patient bed">
+  <div class="head"><h2>The ward camera follows the 5 moments</h2></div>
+  <div class="film" style="width:1004px;height:565px"><video playsinline muted preload="auto"></video><div class="none">The clip is missing in videos/</div></div>
+  <p class="under small" style="top:724px">Recorded ward scenes with the system's own tracking and results. Faces are blurred.</p>
+  <ol class="list beside" id="moments" style="width:412px;top:126px"></ol>
+</section>
+
+<section class="scene" id="s-missed" data-chapter="Patient bed">
+  <div class="head"><h2>A missed hand rub is noticed</h2></div>
+  <div class="film" style="width:1004px;height:565px"><video playsinline muted preload="auto"></video><div class="none">videos/clean_missed.mp4 is missing</div></div>
+  <p class="under small" style="top:724px">Recorded ward scene with the system's own tracking and result. Faces are blurred.</p>
+  <div class="beside" style="width:412px;top:128px"><ol class="chain" id="chain"><li><b>Puts the chart back at Bed 2</b>Touched the patient's surroundings</li><li><b>Walks away</b>A hand rub is due</li><li><b>Takes the chart at Bed 1</b>No hand rub in between</li></ol><div class="found" id="found"><b>Hand rub missed</b><span></span></div><button class="again" id="again">Play again</button></div>
+</section>
+
+<section class="scene" id="s-alert" data-chapter="Alert" data-hold="15">
+  <svg class="room" id="r-alert" viewBox="0 -90 1300 686" preserveAspectRatio="xMidYMax slice" role="img" aria-label="The buzzer at bed 1 beeps, the doctor goes back to rub hands, and the ward admin sees the alert on a screen"></svg>
+  <div class="head"><h2>A soft beep at the bed, an alert to the ward admin</h2></div>
+</section>
+
+<section class="scene" id="s-board" data-chapter="Dashboard" data-hold="18">
+  <div class="head"><h2>Every event is on one dashboard</h2></div>
+  <div class="board">
+    <div class="figs" id="figs"></div>
+    <div><h3>The 5 moments</h3><div id="rows"></div><p class="small key"><span><i style="background:var(--ok)"></i>Done</span><span><i style="background:var(--miss)"></i>Missed</span><span><i style="background:#b9ccc4"></i>Could not be judged</span></p></div>
+    <div><h3>Missed hand rub alerts, checked by a person</h3><ul class="flags" id="flags"></ul></div>
   </div>
 </section>
 
-<!-- 3 -->
-<section class="scene" data-title="Hand rub: done properly" data-video="best_wash" id="s-good">
-  <div class="title"><span class="arrow">3</span><h2>Hand hygiene done properly</h2></div>
-  <div class="grid g2">
-    <div>
-      <div class="vid" id="v-best_wash"><video playsinline muted preload="auto" src="videos/best_wash.mp4"></video>
-        <div class="missing">Add <code>showcase/videos/best_wash.mp4</code></div>
-        <div class="overlay"><span class="chip" id="best_wash-now">Waiting for hands</span></div></div>
-      <p class="muted" style="margin-top:8px" id="best_wash-text"></p>
-    </div>
-    <div class="card"><h3>Nurse A at the basin · technique camera</h3><div class="steps" id="best_wash-steps"></div>
-      <div class="timer"><div class="track"><i id="best_wash-tfill"></i></div><p class="muted"><b id="best_wash-secs">0</b> s of 40 s needed</p></div>
-      <div class="verdict" id="best_wash-verdict"></div></div>
+<section class="scene dark" id="s-close" data-chapter="Next steps">
+  <div class="head"><h2>Where we are, and what comes next</h2></div>
+  <div class="cols">
+    <div><h3>Working today</h3><ul><li>Hand wash steps checked live from a camera</li><li>The 5 moments, hand rubs and missed hand rubs recognised on recorded ward film</li><li>Dashboard with a review of every missed hand rub</li><li>Runs on one computer in the ward and stores no video</li></ul></div>
+    <div><h3>Next</h3><ul><li>RFID badge readers and bed buzzers, so every event has a name</li><li>The ward module on a live camera</li><li id="aim"></li><li>A pilot in one ward</li></ul></div>
   </div>
+  <p class="small source">Ward film: Hand Hygiene Australia. Hand wash videos: METC (CC BY 4.0) and Kaggle Hand Wash Dataset (CC BY-SA 4.0). Staff names are fictional.</p>
 </section>
 
-<!-- 4 -->
-<section class="scene" data-title="Hand rub: not done properly" data-video="not_done_properly" id="s-bad">
-  <div class="title"><span class="arrow">4</span><h2>Hand hygiene not done properly</h2></div>
-  <div class="grid g2">
-    <div>
-      <div class="vid" id="v-not_done_properly"><video playsinline muted preload="auto" src="videos/not_done_properly.mp4"></video>
-        <div class="missing">Add <code>showcase/videos/not_done_properly.mp4</code></div>
-        <div class="overlay"><span class="chip" id="not_done_properly-now">Waiting for hands</span></div>
-        <div class="phone" id="phone"><div class="muted" style="font-size:12px">Hand Hygiene · now</div><div class="note"><b>Hand rub not complete</b><span id="phonetext"></span></div></div></div>
-      <p class="muted" style="margin-top:8px" id="not_done_properly-text"></p>
-    </div>
-    <div class="grid" style="align-content:start">
-      <div class="card"><h3>Ward boy B at the basin · technique camera</h3><div class="steps" id="not_done_properly-steps"></div>
-        <div class="timer"><div class="track"><i id="not_done_properly-tfill"></i></div><p class="muted"><b id="not_done_properly-secs">0</b> s of 40 s needed</p></div>
-        <div class="verdict" id="not_done_properly-verdict"></div></div>
-    </div>
-  </div>
-</section>
-
-<!-- 5 -->
-<section class="scene" data-title="The two modules in sync" data-hold="22" id="s-sync">
-  <div class="title"><span class="arrow">5</span><h2>Badge, technique and ward camera in sync</h2><span class="tag">Example shift</span></div>
-  <p class="lead">Each zone event is matched with that person's last passed rub: within 60 s before entering a bed zone, within 30 s after leaving it.</p>
-  <div class="lanes" id="lanes"></div>
-</section>
-
-<!-- 6 -->
-<section class="scene" data-title="Patient zones: the 5 moments" id="s-zones">
-  <div class="title"><span class="arrow">6</span><h2>Patient zones, live: the 5 moments at the bed</h2><span class="tag">Moments recognised by the system; rub seconds read from the film; badges simulated</span></div>
-  <div class="tabs" id="mtabs"></div>
-  <div class="grid g2">
-    <div>
-      <div class="vid" id="v-moment"><video playsinline muted preload="auto"></video>
-        <div class="missing" id="m-missing"></div>
-        <div class="overlay"><span class="chip" id="m-chip">Ward camera · Bed A</span><span class="chip bad" id="m-hands">Hands not sanitised</span></div></div>
-      <p class="muted" style="margin-top:8px" id="m-desc"></p>
-    </div>
-    <div class="grid" style="align-content:start">
-      <div class="card bedpanel">
-        <div class="light" id="light"><i class="r"></i><i class="a"></i><i class="g"></i></div>
-        <div><div class="muted">Bed A · traffic light</div><div class="state" id="lstate">Waiting</div><div id="ltext" class="muted"></div>
-          <div class="buzzer" id="buzzer" style="margin-top:10px"><span class="b"></span><span>Bed buzzer</span></div></div>
-      </div>
-      <div class="card"><h3>Rules engine</h3><ul class="log" id="zlog"></ul></div>
-    </div>
-  </div>
-</section>
-
-<!-- 7 -->
-<section class="scene" data-title="Per-person hygiene report" data-hold="16" id="s-report">
-  <div class="title"><span class="arrow">7</span><h2>Per-person hygiene report, today</h2><span class="tag">Sample data</span></div>
-  <div class="people" id="people"></div>
-  <div class="kpis" id="kpis"></div>
-  <div class="grid g3">
-    <div class="card"><h3>The 5 moments</h3><div id="rmoments"></div></div>
-    <div class="card"><h3>Hand-rub technique: steps missed</h3><div id="rsteps"></div></div>
-    <div class="card"><h3>Today</h3><ul class="log" id="rlog"></ul></div>
-  </div>
-</section>
-
-<!-- 8 -->
-<section class="scene" data-title="Ward dashboard" data-hold="16" id="s-dash">
-  <div class="title"><span class="arrow">8</span><h2>Ward dashboard</h2><span class="tag">Sample data</span></div>
-  <div class="kpis" id="dkpis"></div>
-  <div class="grid g3">
-    <div class="card"><h3>Compliance by role</h3><div id="drole"></div></div>
-    <div class="card"><h3>Compliance by moment</h3><div id="dmoment"></div></div>
-    <div class="card"><h3>Live event log</h3><ul class="log" id="dlog"></ul></div>
-  </div>
-  <p class="privacy">Patient-zone clips: training film © Hand Hygiene Australia, faces blurred by the team; local testing only, not for publication. Moment recognition is the zone module's own output; the rub seconds are read from the film; badges and reports are simulated for this demo.</p>
-  <p class="privacy">Privacy: frames become features and keypoints on the laptop and are discarded; only events are stored. Faces are blurred in any view. Reports by role and ward by default; individual reports for the staff member's own certification.</p>
-</section>
-</main>
+<nav aria-label="Chapters"><ol id="chapters"></ol><div class="group">
+  <button class="ctl" id="prev" aria-label="Previous scene"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button>
+  <button class="ctl" id="play" aria-label="Play the whole story"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></svg></button>
+  <button class="ctl" id="next" aria-label="Next scene"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button>
+  <button class="ctl" id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="w" d="M16 8.5q3 3.5 0 7M18.5 6q5 6 0 12" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  <button class="ctl" id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button>
+</div></nav>
+</div>
 
 <script src="data/rubs.js"></script>
+<script src="data/moments.js"></script>
 <script>
 {
-/* ======== Scene 6 settings ========
-   at:    seconds into the clip when the clip's own banner says "Moment N identified" (found by colour).
-   rubAt: seconds into the clip when the person's hand rub is seen (read from the film by eye).
-   kind:  "before" (rub must come before the contact) or "after" (rub within 30 s of leaving).
-   Every clip is the training film doing it right, so every moment ends green:
-   the light is red until the rub is seen; an "after" moment that fires before the rub
-   stays red with a short reminder beep, then turns green when the rub is seen. */
-const MOMENTS = [
-  { n:1, file:"videos/moment1.mp4", scene:"030", title:"Before touching a patient", what:"A hand starts touching the patient.",
-    kind:"before", person:"Nurse A", at:6.97, rubAt:2.0 },
-  { n:2, file:"videos/moment2.mp4", scene:"033", title:"Before a clean procedure", what:"A hand starts work at a line or wound.",
-    kind:"before", person:"Nurse A", at:6.97, rubAt:6.0 },
-  { n:3, file:"videos/moment3.mp4", scene:"030", title:"After body fluid risk", what:"The hand leaves the urine bag, drain or procedure site.",
-    kind:"after", person:"Nurse A", at:2.97, rubAt:10.3 },
-  { n:4, file:"videos/moment4.mp4", scene:"034", title:"After touching a patient", what:"Staff leave after touching the patient.",
-    kind:"after", person:"Nurse C", at:6.97, rubAt:9.0 },
-  { n:5, file:"videos/moment5.mp4", scene:"008", title:"After touching surroundings", what:"Staff leave after touching only the table, rail or chart.",
-    kind:"after", person:"Dr D", at:6.91, rubAt:9.0 },
-];
-const STEPS = ["palm to palm","back of hands","between fingers","backs of fingers","thumbs","fingertips","wrists"];
-const NEED_S = 40;
-/* ========================================================= */
-
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-const scenes = [...document.querySelectorAll("section.scene")];
-let cur = 0, playing = false, holdTimer = null, muted = false, actx = null;
+const CLIPS = window.CLIPS, RUBS = window.RUBS, SPEED = 2;           // SPEED: how fast the two hand wash videos play
+const TICK = '<svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 7" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>';
+const STAFF = {
+  doctor: { name:"Dr. Arjun Rao", role:"Ward doctor, badge 0427" },
+  nurse:  { name:"Meera Joshi", role:"Ward nurse, badge 0471" },
+  admin:  { name:"Kavita Nair", role:"Ward admin" },
+};
 
-/* ---------- sound: a short buzzer from the speakers ---------- */
-function buzz(times = 3) {
-  if (muted) return;
+/* ---------- people: drawn facing right, feet at 0,0, about 240 high ---------- */
+const LOOKS = {
+  doctor: { top:"#ffffff", line:"#a9bac3", legs:"#34495e", skin:"#b97f58", hair:"#221b18", shirt:"#5b9bd5", back:"#dbe8f8" },
+  nurse:  { top:"#3a8fb0", line:"#296f8b", legs:"#2f7a98", skin:"#a56d48", hair:"#2a1c15", shirt:"#a56d48", back:"#d8efee" },
+  admin:  { top:"#4a5a78", line:"#35425b", legs:"#2d3646", skin:"#c58d66", hair:"#4a3527", shirt:"#ffffff", back:"#e2e6ee" },
+};
+function figure(kind) {
+  const c = LOOKS[kind], long = kind === "doctor" ? -72 : -94;
+  const leg = side => `<g transform="translate(${side === "f" ? 5 : -5} -102)"><g class="leg ${side}"><path d="M0 0 V88" stroke="${c.legs}" stroke-width="19" stroke-linecap="round"${side === "b" ? ' opacity=".82"' : ""}/><path d="M-10 90 H8 Q22 92 22 102 H-10 Z" fill="#22303a"/></g></g>`;
+  const sleeve = y => `<path d="M0 0 V${y}" stroke="${c.line}" stroke-width="18" stroke-linecap="round"/><path d="M0 0 V${y}" stroke="${c.top}" stroke-width="15" stroke-linecap="round"/>`;
+  const arm = side => `<g transform="translate(${side === "f" ? -3 : 5} -172)"><g class="arm ${side}">${sleeve(32)}<g transform="translate(0 32)"><g class="fore ${side}"><circle cy="38" r="8.5" fill="${c.skin}"/>${sleeve(26)}</g></g></g></g>`;
+  const extra = { doctor:`<path d="M-8 -189 Q-6 -152 10 -150 Q18 -152 14 -188" fill="none" stroke="#22303a" stroke-width="3.5"/><circle cx="10" cy="-146" r="5" fill="#8fa3ae" stroke="#22303a" stroke-width="2"/><path d="M15 -140 L17 -76" stroke="${c.line}" stroke-width="2"/>`,
+    nurse:"", admin:`<path d="M10 -184 L14 -150 L18 -184" fill="#b3261e"/>` }[kind];
+  const hair = { doctor:`<path d="M-17 -206 Q-22 -240 6 -239 Q28 -236 24 -217 Q12 -226 -2 -222 Q-4 -212 -9 -204 Z" fill="${c.hair}"/>`,
+    nurse:`<circle cx="-19" cy="-222" r="10" fill="${c.hair}"/><path d="M-16 -204 Q-20 -238 6 -237 Q26 -234 24 -218 Q10 -226 -3 -220 Q-5 -210 -9 -203 Z" fill="${c.hair}"/><path d="M-12 -232 Q4 -248 22 -233 L19 -226 Q4 -236 -9 -225 Z" fill="#fff" stroke="#b7c6ce" stroke-width="1.5"/><path d="M5 -240 v7 M1.500 -236.500 h7" stroke="#c62828" stroke-width="2.500"/>`,
+    admin:`<path d="M-17 -190 Q-24 -240 6 -239 Q28 -236 24 -216 Q10 -226 -2 -220 Q-2 -202 -8 -188 Z" fill="${c.hair}"/>` }[kind];
+  return `<g class="body">${arm("b")}${leg("b")}${leg("f")}<rect x="-6" y="-200" width="15" height="20" fill="${c.skin}"/><path d="M-19 -182 Q0 -194 20 -183 L24 ${long} Q0 ${long + 7} -23 ${long} Z" fill="${c.top}" stroke="${c.line}" stroke-width="2"/><path d="M2 -188 L13 -152 L20 -184 Z" fill="${c.shirt}"/>${extra}
+    <rect x="9" y="-134" width="13" height="17" rx="2" fill="#fff" stroke="#1f5fbf" stroke-width="2"/><rect x="12" y="-130" width="7" height="6" fill="#1f5fbf"/>
+    <ellipse cx="4" cy="-213" rx="19" ry="21" fill="${c.skin}"/><path d="M21 -216 q7 6 0 8" fill="${c.skin}"/><circle cx="-5" cy="-211" r="4.500" fill="${c.skin}" stroke="${c.hair}" stroke-opacity=".25"/><circle cx="14" cy="-215" r="2.300" fill="#22303a"/><path d="M11 -202 q5 4 9 0" stroke="#22303a" stroke-width="2" fill="none" stroke-linecap="round"/>${hair}${arm("f")}</g>`;
+}
+/* ---------- rooms: floor line at 400 ---------- */
+const G = "#0b3f3a";
+const room = (a, b) => `<rect x="${a}" y="-300" width="${b - a}" height="700" fill="#eef5f1"/><rect x="${a}" y="292" width="${b - a}" height="108" fill="#d7e6df"/><rect x="${a}" y="288" width="${b - a}" height="5" fill="#b6cdc3"/><rect x="${a}" y="400" width="${b - a}" height="200" fill="#c4d2cc"/><rect x="${a}" y="395" width="${b - a}" height="9" fill="#8fa9a0"/>`;
+const sign = (x, y, w, t) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="32" rx="3" fill="${G}"/><text x="${x}" y="${y + 22}" class="sign">${t}</text>`;
+const reader = (id, x, y) => `<g transform="translate(${x} ${y})" class="rfid" id="${id}"><circle class="ring" r="16"/><circle class="ring" r="16"/><rect x="-19" y="-28" width="38" height="56" rx="7" fill="${G}"/><path d="M-8 -6 q8 -9 16 0 M-5 1 q5 -6 10 0" stroke="#8be0bb" stroke-width="3" fill="none" stroke-linecap="round"/><circle class="led" cy="15" r="5"/></g>`;
+const door = id => `<g id="${id}"><rect x="32" y="118" width="136" height="284" fill="#5f7d74"/><rect x="42" y="128" width="116" height="272" fill="#2c4b45"/><rect x="74" y="128" width="84" height="244" fill="#3c6059"/><g transform="translate(42 0)"><g class="leaf"><rect y="128" width="116" height="272" fill="#5aa08f" stroke="#3d7c6d" stroke-width="2"/><rect x="40" y="158" width="36" height="92" rx="5" fill="#e2f2ec" stroke="#3d7c6d" stroke-width="2"/><rect x="92" y="262" width="8" height="38" rx="4" fill="#eef5f1"/><rect y="352" width="116" height="46" fill="#8fbfb2"/></g></g></g>${sign(100, 76, 108, "Ward 3")}`;
+const sink = (id, top) => `<g id="${id}"><rect x="470" y="334" width="190" height="104" rx="4" fill="#fbfdfc" stroke="#9db4ab" stroke-width="2"/><path d="M565 346 V436 M545 384 V400 M585 384 V400" stroke="#9db4ab" stroke-width="3"/><rect x="460" y="322" width="210" height="16" rx="4" fill="#86a097"/><path d="M490 322 Q494 350 530 350 H582 Q600 350 604 322 Z" fill="#fff" stroke="#86a097" stroke-width="2"/><path d="M584 322 V272 Q584 256 568 256 H546 V270" fill="none" stroke="#5f7d74" stroke-width="9" stroke-linecap="round"/><g class="run"><path class="drops" d="M546 276 V324" stroke="#4aa8e0" stroke-width="7"/><circle cx="526" cy="300" r="6" fill="#fff" stroke="#8cc8ea"/><circle cx="560" cy="292" r="4" fill="#fff" stroke="#8cc8ea"/><circle cx="538" cy="284" r="4" fill="#fff" stroke="#8cc8ea"/></g><rect x="622" y="282" width="26" height="40" rx="5" fill="#2f8f7a"/><path d="M635 282 V272 H620" stroke="${G}" stroke-width="6" fill="none" stroke-linecap="round"/><g class="run"><polygon points="546,158 478,330 616,330" fill="#0e7a55" opacity=".16"/></g><path d="M546 ${top} V124" stroke="#86a097" stroke-width="5"/><rect x="516" y="120" width="60" height="32" rx="5" fill="${G}"/><circle cx="546" cy="152" r="10" fill="#33504a" stroke="#fff" stroke-width="2.5"/></g>`;
+const gel = (id, x) => `<g id="${id}" transform="translate(${x - 558} 0)"><rect x="536" y="232" width="44" height="66" rx="6" fill="#fff" stroke="#86a097" stroke-width="2"/><rect x="544" y="242" width="28" height="26" rx="3" fill="#8fcdb9"/><rect x="550" y="298" width="16" height="9" fill="${G}"/><g class="run"><path class="drops" d="M558 309 V332" stroke="#4aa8e0" stroke-width="6"/></g></g>`;
+const ceiling = x => `<path d="M${x} -90 V14" stroke="#86a097" stroke-width="6"/><path d="M${x - 30} 14 A30 30 0 0 0 ${x + 30} 14 Z" fill="${G}"/><circle cx="${x}" cy="32" r="8" fill="#33504a" stroke="#fff" stroke-width="2"/>`;
+const exit = `<rect x="846" y="128" width="130" height="274" fill="#5f7d74"/><rect x="856" y="138" width="110" height="264" fill="#f8fbf9"/><rect x="856" y="330" width="110" height="72" fill="#dde8e3"/><rect x="886" y="318" width="80" height="30" rx="6" fill="#a3cfc2"/><rect x="932" y="300" width="34" height="20" rx="8" fill="#fff" stroke="#b6c9c1"/><rect x="876" y="286" width="7" height="92" fill="#86a097"/>${sign(911, 84, 130, "To the beds")}`;
+const plant = x => `<g transform="translate(${x - 231} 0)"><rect x="214" y="352" width="34" height="50" rx="4" fill="#a8734d"/><path d="M231 354 Q204 320 214 286 Q232 306 231 354 Q226 300 242 270 Q252 306 231 354 Q246 316 264 304 Q262 338 231 354" fill="#2f8f5f"/></g>`;
+const monitor = (x, y) => `<g transform="translate(${x} ${y})"><rect width="66" height="50" rx="4" fill="${G}"/><path class="ecg" d="M5 28 H20 L26 12 L34 42 L40 28 H61" fill="none" stroke="#3ddc91" stroke-width="3"/></g>`;
+function bed(x, name, area, cloth, hair, skin) {
+  return `${area ? `<rect id="${area}" class="area" x="${x - 58}" y="100" width="356" height="416" rx="14"/>` : ""}${name ? sign(x + 122, 120, 100, name) : ""}${monitor(x + 214, 178)}
+    <g transform="translate(${x} 440)"><circle cx="22" cy="-7" r="8" fill="#33504a"/><circle cx="232" cy="-7" r="8" fill="#33504a"/><path d="M22 -14 V-52 M232 -14 V-52 M22 -34 H232" stroke="#86a097" stroke-width="6"/><rect x="6" y="-60" width="244" height="10" rx="3" fill="#86a097"/><rect x="6" y="-88" width="242" height="30" rx="9" fill="#fff" stroke="#b6c9c1" stroke-width="2"/>
+    <rect x="248" y="-146" width="10" height="106" rx="4" fill="#5f7d74"/><rect x="186" y="-112" width="60" height="26" rx="11" fill="#fff" stroke="#b6c9c1" stroke-width="2"/><path d="M150 -88 Q160 -114 196 -108 L200 -88 Z" fill="#e9d5cb"/>
+    <ellipse cx="212" cy="-122" rx="19" ry="17" fill="${skin}"/><path d="M204 -138 Q228 -146 234 -124 Q234 -112 226 -108 Q226 -126 204 -138 Z" fill="${hair}"/><path d="M203 -124 q3 3 6 0" stroke="#3a2a20" stroke-width="2" fill="none"/>
+    <path d="M8 -86 Q14 -112 52 -108 Q110 -126 160 -112 Q176 -106 174 -86 V-66 H8 Z" fill="${cloth}"/><path d="M8 -80 Q90 -92 174 -78" stroke="#fff" stroke-width="3" opacity=".5" fill="none"/><path d="M164 -104 Q140 -98 128 -108" stroke="${skin}" stroke-width="11" stroke-linecap="round" fill="none"/><rect x="-4" y="-116" width="10" height="72" rx="4" fill="#5f7d74"/></g>`;
+}
+const person = id => `<g id="${id}" class="who"></g>`;
+const ONE = ["#8fc7ba", "#3a2a20", "#c58d66"], TWO = ["#a9c6dc", "#9aa3a8", "#d9a77f"];
+$("r-title").innerHTML = room(300, 1200) + sink("k0", -300) + reader("q0", 720, 226) + plant(880) + person("t-dr");
+$("r-solution").innerHTML = room(-100, 1400) + `<g transform="translate(-330 0)">${sink("k1", 100)}${reader("q1", 710, 226)}</g>` + bed(970, "", "", ...ONE) + reader("q2", 944, 226)
+  + `<path class="wire" data-s="1" pathLength="1" d="M616 452 H372"/><path class="part tip" data-s="2" d="M384 438 L368 452 L384 466"/><path class="wire" data-s="3" pathLength="1" d="M684 452 H944"/><path class="part tip" data-s="4" d="M932 438 L948 452 L932 466"/>` + person("o-dr");
+$("r-station").innerHTML = room(0, 1300) + door("door") + plant(231) + sink("sink", 60) + sign(546, 34, 150, "Wash station") + reader("q3", 710, 226) + exit + person("p-nu") + person("p-dr");
+$("r-ward").innerHTML = room(0, 1300) + bed(180, "Bed 1", "a1", ...ONE) + reader("q4", 162, 210) + bed(690, "Bed 2", "a2", ...TWO) + reader("q5", 672, 210) + ceiling(812) + gel("gel", 572) + person("w-dr");
+$("r-alert").innerHTML = room(0, 1300) + bed(180, "Bed 1", "a3", ...ONE) + reader("q6", 162, 210) + gel("gel2", 620)
+  + `<g id="horn" class="horn" transform="translate(268 206)"><rect x="-22" y="-26" width="44" height="52" rx="8" fill="${G}"/><circle class="lamp" r="12"/><path d="M34 -14 q10 14 0 28"/><path d="M48 -24 q18 24 0 48"/><path d="M-34 -14 q-10 14 0 28"/><path d="M-48 -24 q-18 24 0 48"/></g>`
+  + `<rect x="776" y="36" width="524" height="364" fill="#dfeae5"/><rect x="776" y="36" width="524" height="10" fill="#8fa9a0"/><rect x="770" y="36" width="14" height="564" fill="#8fa9a0"/>`
+  + `<rect x="934" y="84" width="326" height="206" rx="6" fill="${G}"/><rect x="944" y="94" width="306" height="186" fill="#fff"/><text x="962" y="124" style="font-size:17px;fill:#4b615b">Ward 3, alerts</text><g id="note" class="part"><rect x="944" y="140" width="306" height="140" fill="#cf3026"/><text x="962" y="180" style="font-size:26px;font-weight:700;fill:#fff">Hand rub missed</text><text x="962" y="214" style="font-size:20px;fill:#fff">${STAFF.doctor.name}</text><text x="962" y="244" style="font-size:20px;fill:#fff">From Bed 2 to Bed 1</text></g>`
+  + person("a-ad") + `<rect x="934" y="352" width="316" height="14" rx="3" fill="#86a097"/><rect x="948" y="366" width="288" height="86" fill="#fbfdfc" stroke="#9db4ab" stroke-width="2"/><text x="1092" y="404" style="font-size:20px;font-weight:700;text-anchor:middle">${STAFF.admin.name}</text><text x="1092" y="430" style="font-size:17px;text-anchor:middle;fill:#4b615b">${STAFF.admin.role}</text>` + person("a-dr");
+for (const [id, kind] of [["t-dr", "doctor"], ["o-dr", "doctor"], ["p-dr", "doctor"], ["p-nu", "nurse"], ["w-dr", "doctor"], ["a-dr", "doctor"], ["a-ad", "admin"]]) $(id).innerHTML = `<g class="flip">${figure(kind)}</g>`;
+
+/* ---------- moving the people ---------- */
+let acts = [];
+const later = (ms, f) => acts.push(setTimeout(f, ms));
+const act = list => list.forEach(([ms, f]) => later(ms, f));
+const on = (id, yes) => $(id).classList.toggle("on", yes);
+function stand(id, x, y, opacity = 1) { const g = $(id); g.at = x; g.style.transition = "none"; g.setAttribute("class", "who"); g.style.transform = `translate(${x}px,${y}px)`; g.style.opacity = opacity; void g.getBoundingClientRect(); g.style.transition = ""; }
+function pose(id, name) { const g = $(id); g.classList.remove("walk", "wash", "reach"); if (name) g.classList.add(name); }
+function walk(id, x, y, ms) { const g = $(id); pose(id, "walk"); g.classList.toggle("left", x < g.at); g.at = x; g.style.opacity = 1; g.style.transitionDuration = `${ms}ms, .5s`; g.style.transform = `translate(${x}px,${y}px)`; later(ms, () => pose(id)); }
+function ping(id) { $(id).classList.add("ping"); later(2600, () => $(id).classList.remove("ping")); }
+function badge(id, who) { const b = $(id); on(id, !!who); if (!who) return; b.querySelector(".pic").innerHTML = `<svg viewBox="-62 -250 124 76" preserveAspectRatio="xMidYMax slice">${figure(who)}</svg>`; b.querySelector("b").textContent = STAFF[who].name; b.querySelector("span").textContent = STAFF[who].role; }
+function state(id, cls, title, text) { $(id).className = "state " + cls; $(id).innerHTML = `<b>${esc(title)}</b>${esc(text)}`; }
+let quiet = false, ear = null;
+function beep() {
+  if (quiet) return;
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    for (let i = 0; i < times; i++) {
-      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * 0.32;
-      o.type = "square"; o.frequency.value = 2600; g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.18, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.22);
-    }
+    ear = ear || new AudioContext();
+    for (const k of [0, .22]) { const o = ear.createOscillator(), g = ear.createGain(), t = ear.currentTime + k; o.frequency.value = 1760; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + .14); o.connect(g).connect(ear.destination); o.start(t); o.stop(t + .15); }
   } catch (e) {}
 }
 
-/* ---------- navigation ---------- */
-$("dots").innerHTML = scenes.map((s, i) => `<i data-i="${i}" title="${esc(s.dataset.title)}"></i>`).join("");
-$("dots").onclick = e => { const i = e.target.dataset.i; if (i !== undefined) go(+i); };
-function go(i) {
-  i = Math.max(0, Math.min(scenes.length - 1, i));
-  scenes[cur].querySelectorAll("video").forEach(v => v.pause());
-  clearTimeout(holdTimer);
-  cur = i;
-  scenes.forEach((s, k) => s.classList.toggle("on", k === i));
-  [...$("dots").children].forEach((d, k) => d.classList.toggle("on", k === i));
-  $("scenetitle").textContent = `${i + 1} / ${scenes.length} · ${scenes[i].dataset.title}`;
-  $("main").scrollTop = 0;
-  enter(scenes[i]);
-}
-function advanceLater(sec) { clearTimeout(holdTimer); if (playing) holdTimer = setTimeout(() => go(cur + 1), sec * 1000); }
-$("prev").onclick = () => go(cur - 1);
-$("next").onclick = () => go(cur + 1);
-$("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "❚❚ Pause story" : "▶ Play story"; if (playing) enter(scenes[cur]); else clearTimeout(holdTimer); };
-$("mute").onclick = () => { muted = !muted; $("mute").textContent = muted ? "🔕 Sound off" : "🔔 Sound on"; $("mute").setAttribute("aria-pressed", muted); };
-document.addEventListener("keydown", e => {
-  if (e.key === "ArrowRight" || e.key === "PageDown") go(cur + 1);
-  if (e.key === "ArrowLeft" || e.key === "PageUp") go(cur - 1);
-  if (e.key === " ") { e.preventDefault(); $("play").click(); }
-});
-
-function enter(s) {
-  if (s.id === "s-arrival") arrival();
-  else if (s.dataset.video) rub(s.dataset.video);
-  else if (s.id === "s-sync") sync();
-  else if (s.id === "s-zones") moment(curMoment);
-  else if (s.id === "s-report") report(curPerson);
-  else if (s.id === "s-dash") dashboard();
-  if (s.dataset.hold) advanceLater(+s.dataset.hold);
-}
-
-/* ---------- video helper: placeholder when the file is not there ---------- */
-function watchVideo(wrap) {
-  const v = wrap.querySelector("video");
-  v.addEventListener("error", () => wrap.classList.add("none"));
-  v.addEventListener("loadeddata", () => wrap.classList.remove("none"));
-  return v;
-}
-
-/* ---------- scene 2: arrival by badge ---------- */
-const ROLES = {
-  "Nurse A": { role:"Ward nurse, Ward 3", face:"NA", color:"#1f5fbf", badge:"0471",
-    rules:[["Moments","All 5"],["Technique","All 7 steps, rub 20-30 s"],["On a miss","Buzzer at the bed + phone"]] },
-  "Ward boy B": { role:"Ward boy / housekeeping", face:"WB", color:"#7b4fa0", badge:"0518",
-    rules:[["Moments","4 after patient transfer, 5 after surroundings"],["Technique","Rub at least 20 s"],["On a miss","Buzzer at the bed"]] },
+/* ---------- scenes ---------- */
+const ILL = [44, 45, 34, 55, 54, 35, 64, 43, 56, 25, 65, 46, 33, 74, 53];         // spreads from one patient to the next
+$("crowd").innerHTML = [...Array(100)].map((_, i) => `<g transform="translate(${22 + i % 10 * 66} ${6 + Math.floor(i / 10) * 70})"><circle cx="14" cy="11" r="11" fill="currentColor"/><path d="M-5 56 V44 Q-5 26 14 26 T33 44 V56 Z" fill="currentColor"/></g>`).join("");
+const SCENES = {
+  "s-title"() { stand("t-dr", 486, 478); pose("t-dr", "wash"); on("k0", true); },
+  "s-problem"() {
+    const all = [...$("crowd").children], facts = [...document.querySelectorAll(".facts li")];
+    all.forEach(g => g.removeAttribute("class")); facts.forEach(f => f.classList.remove("on"));
+    act([...ILL.map((k, i) => [500 + i * 170, () => all[k].setAttribute("class", "ill")]), ...[600, 4200, 7000, 10000].map((ms, i) => [ms, () => facts[i].classList.add("on")]),
+      ...ILL.slice(5).map((k, i) => [10600 + i * 160, () => all[k].setAttribute("class", "safe")])]);
+  },
+  "s-solution"() {
+    stand("o-dr", 650, 462); on("k1", true);
+    for (const p of document.querySelectorAll("#s-solution [data-s]")) { p.classList.remove("on"); later(500 + 1300 * (p.dataset.s - 1), () => p.classList.add("on")); }
+  },
+  "s-station"() {
+    const wash = id => { pose(id, "wash"); on("sink", true); state("st1", "ok", "Camera on", "Checking every step of the hand wash"); };
+    const wait = () => { badge("id1"); state("st1", "", "Wash station", "Waiting for a badge"); }, gate = yes => $("door").classList.toggle("open", yes);
+    const read = who => { ping("q3"); badge("id1", who); state("st1", "", "Recognised", "Badge read at the basin"); };
+    wait(); gate(false); on("sink", false); stand("p-dr", 100, 446, 0); stand("p-nu", 100, 446, 0);
+    act([[400, () => gate(true)], [900, () => walk("p-dr", 486, 478, 2800)], [2300, () => gate(false)], [3800, () => read("doctor")], [5400, () => wash("p-dr")],
+      [8600, () => { on("sink", false); wait(); walk("p-dr", 915, 452, 2900); gate(true); }], [9200, () => walk("p-nu", 486, 478, 2800)], [10600, () => gate(false)], [11400, () => $("p-dr").style.opacity = 0],
+      [12100, () => read("nurse")], [13700, () => wash("p-nu")]]);
+  },
+  "s-accuracy"() { document.querySelectorAll("#scores i").forEach(b => { b.style.width = 0; later(250, () => b.style.width = b.dataset.w + "%"); }); },
+  "s-ward"() {
+    const area = (n, c) => ["a1", "a2"].forEach((a, i) => $(a).setAttribute("class", "area " + (i + 1 === n ? c : "")));
+    badge("id2", "doctor"); area(0); on("gel", false); stand("w-dr", -30, 486); state("st2", "", "On the way", "Hands washed at the wash station");
+    act([[500, () => walk("w-dr", 262, 488, 2100)], [2700, () => { ping("q4"); area(1, "in"); state("st2", "ok", "Bed 1: hands clean", "May touch the patient"); }], [3900, () => pose("w-dr", "reach")],
+      [6900, () => { walk("w-dr", 512, 488, 1900); area(1, "due"); state("st2", "due", "Hand rub due", "Leaving Bed 1 after touching the patient"); }], [9000, () => { pose("w-dr", "wash"); on("gel", true); }],
+      [10800, () => { on("gel", false); area(0); state("st2", "ok", "Hands clean", "Hand rub done on time"); }], [12400, () => walk("w-dr", 772, 488, 1900)],
+      [14400, () => { ping("q5"); area(2, "in"); state("st2", "ok", "Bed 2: hands clean", "May touch the patient"); }], [15400, () => pose("w-dr", "reach")]]);
+  },
+  "s-moments"() { $("moments").querySelectorAll("li").forEach(l => l.classList.remove("ok")); moment(0); },
+  "s-missed"() {
+    const c = CLIPS.missed, li = [...$("chain").children];
+    li.forEach(l => l.classList.remove("on")); on("found", false); $("found").querySelector("span").textContent = c.why;
+    run($("s-missed"), c.file, [[Math.max(0, c.at - 1.2), () => li[0].classList.add("on")], [c.at, () => li[1].classList.add("on")], [c.judged - 1, () => li[2].classList.add("on")], [c.judged, () => { on("found", true); beep(); }]], () => onward(5));
+  },
+  "s-alert"() {
+    const area = c => $("a3").setAttribute("class", "area " + c);
+    area(""); on("note", false); on("gel2", false); $("horn").classList.remove("beep"); stand("a-dr", 720, 488); stand("a-ad", 876, 478);
+    act([[600, () => walk("a-dr", 420, 488, 2300)], [2700, () => area("miss")], [3000, () => { $("horn").classList.add("beep"); beep(); }], [4300, () => on("note", true)], [4600, () => $("horn").classList.remove("beep")],
+      [5400, () => walk("a-dr", 574, 488, 1200)], [6800, () => { pose("a-dr", "wash"); on("gel2", true); }], [9600, () => { on("gel2", false); area(""); walk("a-dr", 400, 488, 1300); }], [11000, () => { area("in"); pose("a-dr", "reach"); }]]);
+  },
 };
-function arrival() {
-  const na = $("p-na"), wb = $("p-wb"), log = $("arrlog");
-  const timers = [];
-  log.innerHTML = ""; $("bname").textContent = "Waiting for a badge…"; $("brole").textContent = ""; $("brules").innerHTML = `<tr><td class="muted">Read when a badge comes in range.</td></tr>`;
-  na.style.left = "2%"; na.style.top = "50%"; wb.style.left = "2%"; wb.style.top = "58%";
-  document.querySelectorAll(".reader").forEach(r => r.classList.remove("ping"));
-  const add = (time, cls, text) => { const li = document.createElement("li"); li.className = cls; li.innerHTML = `<time>${time}</time><span><b>${esc(text.split(":")[0])}</b>${esc(text.slice(text.indexOf(":")))}</span>`; log.prepend(li); };
-  const show = name => { const p = ROLES[name]; $("bface").textContent = p.face; $("bface").style.background = p.color; $("bname").textContent = `${name} · badge ${p.badge}`; $("brole").textContent = p.role;
-    $("brules").innerHTML = p.rules.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join(""); };
-  const ping = id => { const r = $(id); r.classList.add("ping"); setTimeout(() => r.classList.remove("ping"), 2600); };
-  const at = (ms, f) => timers.push(setTimeout(f, ms));
-  at(400, () => { na.style.left = "11%"; });
-  at(1900, () => { ping("r-door"); show("Nurse A"); add("09:14:02", "good", "Badge read at the ward door: Nurse A, ward nurse. Rules loaded."); });
-  at(3600, () => { na.style.left = "32%"; na.style.top = "28%"; });
-  at(5200, () => { ping("r-d1"); add("09:14:09", "good", "At dispenser D1: technique camera armed for Nurse A."); });
-  at(6800, () => { wb.style.left = "11%"; });
-  at(8300, () => { ping("r-door"); show("Ward boy B"); add("09:14:20", "good", "Badge read at the ward door: Ward boy B. Rules loaded."); });
-  at(10000, () => { na.style.left = "56%"; na.style.top = "30%"; ping("r-bedA"); add("09:14:59", "warn", "In range of Bed A: Nurse A, checking her last rub."); });
-  at(11800, () => { add("09:15:00", "good", "Rules engine: Nurse A passed a rub 2 s ago (see next). Moment 1 can be compliant."); });
-  scenes[1]._timers?.forEach(clearTimeout); scenes[1]._timers = timers;
-}
-
-/* ---------- scenes 3 and 4: hand rub, replaying the system's own output ---------- */
-function rub(name) {
-  const data = (window.RUBS || {})[name], wrap = $("v-" + name), v = watchVideo(wrap);
-  $(name + "-text").textContent = data ? `${data.text} The ticks are the system's own output (model ${data.model}), recorded live from the app.` : "Run tools/make_showcase_data.py to record the system's output.";
-  const box = $(name + "-steps");
-  box.innerHTML = STEPS.map((s, i) => `<div class="step" id="${name}-s${i + 1}"><span class="n">${i + 1}</span><div><div>${cap(s)}</div><div class="bar"><i></i></div></div><span class="t">0.0 s</span></div>`).join("");
-  const verdict = $(name + "-verdict"); verdict.className = "verdict"; verdict.innerHTML = "";
-  if (name === "not_done_properly") $("phone").classList.remove("show");
-  let shown = false;
-  const update = () => {
-    if (!data) return;
-    const t = v.currentTime, f = [...data.frames].reverse().find(x => x.t <= t) || data.frames[0];
-    for (let s = 1; s <= 7; s++) {
-      const el = $(`${name}-s${s}`), sec = f.seconds[s] || 0;
-      el.className = "step" + (f.covered.includes(s) ? " done" : "") + (f.phase === "rubbing" && f.step === s ? " now" : "");
-      el.querySelector("i").style.width = Math.min(100, sec * 100 / 3) + "%";
-      el.querySelector(".t").textContent = sec.toFixed(1) + " s";
-    }
-    $(name + "-secs").textContent = Math.floor(f.duration);
-    $(name + "-tfill").style.width = Math.min(100, f.duration * 100 / NEED_S) + "%";
-    const chip = $(name + "-now");
-    chip.className = "chip" + (f.faults.length ? " warn" : "");
-    chip.textContent = f.phase !== "rubbing" ? "Waiting for hands" : f.faults[0] || (f.step ? "Now: " + cap(STEPS[f.step - 1]) : "Rubbing");
+/* the hand wash videos, with the app's own recorded output */
+const STEPS = ["palm to palm", "back of hands", "between fingers", "backs of fingers", "thumbs", "fingertips"];
+function rub(s) {
+  const data = RUBS[s.dataset.rub], r = data.result, v = s.querySelector("video"), good = r.passed, out = s.querySelector(".verdict");
+  s.querySelector("h3").textContent = STAFF[good ? "doctor" : "nurse"].name; out.classList.remove("on");
+  s.querySelector(".steps").innerHTML = STEPS.map(x => `<li>${TICK}<span>${cap(x)}</span><span class="t num">0 s</span><i></i></li>`).join("");
+  const rows = [...s.querySelectorAll(".steps li")];
+  const tick = () => {
+    const f = data.frames.filter(x => x.t <= v.currentTime).pop() || data.frames[0];
+    rows.forEach((li, i) => { const sec = f.seconds[i + 1] || 0; li.className = (f.covered.includes(i + 1) ? "done " : "") + (f.phase === "rubbing" && f.step === i + 1 ? "now" : ""); li.querySelector("i").style.width = Math.min(100, sec * 10) + "%"; li.querySelector(".t").textContent = Math.round(sec) + " s"; });
   };
-  const finish = () => {
-    if (!data || shown) return; shown = true; const r = data.result;
-    for (const s of r.steps_missed) { const el = $(`${name}-s${s}`); if (el) el.classList.add("miss"); }
-    if (r.passed) {
-      verdict.className = "verdict pass";
-      verdict.innerHTML = `<b>✓ Passed</b>${Math.round(r.duration_s)} s, all required steps. Rub saved for Nurse A at 09:14:58, valid for Bed A until 09:15:58.`;
-    } else {
-      verdict.className = "verdict fail";
-      verdict.innerHTML = `<b>✗ Not complete</b>${esc(r.message)}`;
-      $("phonetext").textContent = r.message + " Please rub again before touching the patient.";
-      $("phone").classList.add("show"); buzz(4);
-    }
-    advanceLater(6);
+  const end = () => {
+    tick(); rows.forEach((li, i) => { li.classList.remove("now"); if (r.steps_missed.includes(i + 1)) { li.className = "miss"; li.querySelector(".t").textContent = "missed"; } });
+    out.querySelector("b").textContent = good ? "Passed" : "Not complete";
+    out.querySelector("span").textContent = good ? `${Math.round(r.duration_s)} seconds, every step done` : cap(r.steps_missed.map(k => STEPS[k - 1]).join(", ")) + " missed";
+    out.classList.add("on"); if (!good) beep(); onward(5);
   };
-  v.ontimeupdate = update; v.onended = finish; v.onseeked = update;
-  v.currentTime = 0; update();
-  v.play().catch(() => {});
-  if (wrap.classList.contains("none")) advanceLater(8);
+  run(s, `videos/${s.dataset.rub}.mp4`, [], end, tick, SPEED);
 }
-
-/* ---------- scene 5: lanes ---------- */
-const LANE_EVENTS = [
-  // [lane, minute offset from 09:14, text, kind]
-  ["RFID", 0.1, "Nurse A: door, then D1", "info"], ["Technique", 0.45, "Rub ✓ 50 s", "good"],
-  ["CCTV zones", 1.0, "Enters Bed A", "info"], ["Rules engine", 1.05, "Moment 1 ✓", "good"],
-  ["RFID", 1.5, "Ward boy B at door", "info"], ["Technique", 1.75, "Rub ✗ steps missing", "bad"],
-  ["CCTV zones", 2.7, "B enters Bed B", "info"], ["Rules engine", 2.75, "Moment 1 ✗ (no passed rub)", "bad"], ["Alerts", 2.78, "Bed B buzzer + phone", "bad"],
-  ["CCTV zones", 3.7, "A leaves Bed A", "info"], ["Rules engine", 4.1, "Moment 4 ✗ no rub in 30 s", "bad"], ["Alerts", 4.15, "Bed A buzzer", "bad"],
-  ["Technique", 4.55, "A rubs ✓", "good"], ["Rules engine", 4.82, "Ready", "good"],
-];
-const LANES = ["RFID", "Technique", "CCTV zones", "Rules engine", "Alerts"];
-const SPAN = 5.0;
-function sync() {
-  const pos = m => (m / SPAN * 92 + 4) + "%";
-  let h = LANES.map(l => `<div class="lane"><b>${l}</b><div class="track2">${
-    (l === "Rules engine" ? `<div class="win" style="left:${pos(0.45)};width:calc(${pos(1.0)} - ${pos(0.45)})" title="60 s window before entry"></div>` : "") +
-    LANE_EVENTS.filter(e => e[0] === l).map((e, i) => `<span class="ev ${e[3]}" data-m="${e[1]}" style="left:${pos(e[1])}">${esc(e[2])}</span>`).join("")}</div></div>`).join("");
-  h += `<div class="axis"><b></b><div>${[0, 1, 2, 3, 4, 5].map(m => `<span style="left:${pos(m)}">09:${String(14 + m).padStart(2, "0")}</span>`).join("")}</div></div><div class="cursor" id="cursor"></div>`;
-  $("lanes").innerHTML = h;
-  const lanes = $("lanes"), evs = [...lanes.querySelectorAll(".ev")], win = lanes.querySelector(".win"), cursor = $("cursor");
-  const track = lanes.querySelector(".track2").getBoundingClientRect(), box = lanes.getBoundingClientRect();
-  let m = 0; clearInterval(scenes[4]._iv);
-  scenes[4]._iv = setInterval(() => {
-    m += 0.05; if (m > SPAN) { clearInterval(scenes[4]._iv); return; }
-    cursor.style.left = (track.left - box.left + (m / SPAN * 0.92 + 0.04) * track.width) + "px";
-    evs.forEach(e => { const on = +e.dataset.m <= m; if (on && !e.classList.contains("on") && e.classList.contains("bad") && e.closest(".lane").textContent.startsWith("Alerts")) buzz(2); e.classList.toggle("on", on); });
-    win.classList.toggle("on", m >= 0.45 && m <= 1.05);
-  }, 200);
+function run(s, file, events, end, tick = () => {}, speed = 1) {       // plays a video and runs each event once, at its second
+  const v = s.querySelector("video"), todo = [...events].sort((a, b) => a[0] - b[0]);
+  s.querySelector(".film").classList.remove("lost");
+  v.onerror = () => { s.querySelector(".film").classList.add("lost"); todo.forEach(([, f], k) => later(600 + k * 1500, f)); later(600 + todo.length * 1500, end); };
+  v.ontimeupdate = () => { tick(); while (todo.length && v.currentTime >= todo[0][0]) todo.shift()[1](); };
+  v.onended = () => { while (todo.length) todo.shift()[1](); end(); };
+  v.src = file; v.playbackRate = v.defaultPlaybackRate = speed; v.play().catch(() => {});
 }
-
-/* ---------- scene 6: the 5 moments with traffic light and buzzer ---------- */
-let curMoment = 0;
-$("mtabs").innerHTML = MOMENTS.map((m, i) => `<button data-i="${i}">${m.n}. ${esc(m.title)}</button>`).join("");
-$("mtabs").onclick = e => { const b = e.target.closest("button"); if (b) moment(+b.dataset.i); };
-function light(state, title, text, alarm = false) {
-  $("light").className = "light " + state; $("lstate").textContent = title; $("ltext").textContent = text;
-  $("buzzer").classList.toggle("on", alarm);
-  if (alarm) buzz(2);
-}
-function hands(ok) { const c = $("m-hands"); c.className = "chip " + (ok ? "good" : "bad"); c.textContent = ok ? "✓ Hands sanitised" : "Hands not sanitised"; }
-function zlog(cls, text) { const li = document.createElement("li"); li.className = cls; li.innerHTML = `<time>${new Date().toTimeString().slice(0, 8)}</time><span>${text}</span>`; $("zlog").prepend(li); }
+const MOMENTS = ["Before touching a patient", "Before a clean procedure", "After body fluid risk", "After touching a patient", "After touching surroundings"];
+$("moments").innerHTML = MOMENTS.map((m, i) => `<li><button data-i="${i}"><span class="num">${i + 1}</span><span>${m}</span>${TICK}<span class="now"></span></button></li>`).join("");
+$("moments").onclick = e => { const b = e.target.closest("button"); if (b) { acts.forEach(clearTimeout); acts = []; moment(+b.dataset.i); } };
 function moment(i) {
-  curMoment = i; const m = MOMENTS[i], wrap = $("v-moment"), v = wrap.querySelector("video");
-  const who = esc(m.person), gap = Math.max(1, Math.round(Math.abs(m.at - m.rubAt)));
-  [...$("mtabs").children].forEach((b, k) => b.classList.toggle("on", k === i));
-  $("m-desc").textContent = `Moment ${m.n}: ${m.what} Practice scene ${m.scene}. The zone module recognises the moment at ${m.at.toFixed(1)} s; ${m.person} rubs at ${m.rubAt.toFixed(1)} s, ${m.kind === "before" ? "before the contact" : "after leaving"}: compliant.`;
-  $("m-missing").innerHTML = `Add <code>showcase/${esc(m.file)}</code> (moment ${m.n} clip)`;
-  $("m-chip").textContent = `Ward camera · Bed A · moment ${m.n}`;
-  $("zlog").innerHTML = "";
-  hands(false);
-  light("red", "Hands not sanitised", m.kind === "before" ? `${m.person} at Bed A: no hand rub yet` : `${m.person} in contact at Bed A: rub needed on leaving`);
-  zlog("bad", `<b>Badge at Bed A</b>: ${who}, no passed rub for this contact yet`);
-  let sawMoment = false, sawRub = false;
-  const onRub = () => {
-    sawRub = true; hands(true);
-    zlog("good", `<b>Hand rub seen</b>: ${who} at the bed-end dispenser`);
-    if (sawMoment) { light("green", "Compliant", `Moment ${m.n}: rubbed ${gap} s after leaving`); zlog("good", `<b>Moment ${m.n} compliant</b>: rub ${gap} s after leaving, within 30 s`); }
-    else light("green", "Hands sanitised", `${m.person}: ready for the patient`);
-  };
-  const onMoment = () => {
-    sawMoment = true;
-    zlog("warn", `<b>Moment ${m.n} recognised</b>: ${esc(m.title.toLowerCase())}, ${who}, Bed A`);
-    if (sawRub) { light("green", "Compliant", `Moment ${m.n}: rubbed ${gap} s before`); zlog("good", `<b>Moment ${m.n} compliant</b>: rub ${gap} s before the contact`); }
-    else { light("red", "Rub needed now", `Moment ${m.n}: rub within 30 s of leaving`, true); zlog("bad", `<b>Reminder</b>: ${who}, rub within 30 s`); }
-  };
-  const events = [[m.rubAt, onRub], [m.at, onMoment]].sort((a, b) => a[0] - b[0]);
-  const done = new Set();
-  const step = t => events.forEach(([s, f]) => { if (t >= s && !done.has(f)) { done.add(f); f(); } });
-  wrap.classList.remove("none");
-  v.onerror = () => { wrap.classList.add("none"); events.forEach(([s], k) => setTimeout(() => { if (curMoment === i) step(s); }, 600 + k * 1500)); };
-  v.src = m.file; v.currentTime = 0;
-  v.ontimeupdate = () => step(v.currentTime);
-  v.onended = () => { step(1e9); if (playing) { if (curMoment < MOMENTS.length - 1) setTimeout(() => { if (scenes[cur].id === "s-zones") moment(curMoment + 1); }, 2500); else advanceLater(4); } };
-  v.play().catch(() => {});
+  const c = CLIPS.moments[i], items = [...$("moments").children], li = items[i], now = li.querySelector(".now"), before = i < 2;
+  const say = (t, cls = "") => { now.textContent = t; now.className = "now " + cls; };
+  items.forEach((l, k) => l.classList.toggle("on", k === i)); li.classList.remove("ok");
+  say(before ? "Hands cleaned" : "In contact");
+  run($("s-moments"), c.file, [
+    ...(before ? [[c.at, () => say(i ? "The procedure starts" : "Touches the patient")]] : [[c.at, () => say("Leaves, hand rub due", "due")], [c.rub + .05, () => say("Rubbing hands")]]),
+    [Math.max(c.judged, c.at + 1), () => { say("Done correctly", "good"); li.classList.add("ok"); }]],
+    () => i < 4 ? later(1600, () => moment(i + 1)) : onward(4));
+}
+$("again").onclick = () => show(cur);
+$("scores").innerHTML = [["Palm to palm", 87], ["Back of hands", 86], ["Between fingers", 71], ["Backs of fingers", 86], ["Thumbs", 86], ["Fingertips", 93]]      // runs/final/report.md, METC test set
+  .map(([k, v]) => `<li><span>${k}</span><span class="track"><i data-w="${v}"></i></span><span class="v num">${v}</span></li>`).join("");
+
+/* ---------- dashboard: what the system logged on the recorded ward scenes (data/moments.js) ---------- */
+{
+  const of = w => CLIPS.log.filter(e => e.what === w), flags = of("missed"), real = flags.filter(f => f.right), open = of("cannot tell");
+  $("figs").innerHTML = [[of("rub").length, "hand rubs recognised"], [of("done").length, "moments logged as done"], [real.length, real.length === 1 ? "missed hand rub confirmed" : "missed hand rubs confirmed"], [CLIPS.scenes, `recorded ward scenes, ${Math.round(CLIPS.minutes)} minutes`]].map(([n, t]) => `<div><b class="num">${n}</b>${t}</div>`).join("");
+  const rows = MOMENTS.map((m, i) => [m, ...[of("done"), real, open].map(l => l.filter(e => e.moment === i + 1).length)]), most = Math.max(...rows.map(r => r[1] + r[2] + r[3]));
+  $("rows").innerHTML = rows.map(([m, a, b, c], i) => `<div class="rowm"><span>${i + 1}. ${m}</span><span class="track">${[[a, "var(--ok)"], [b, "var(--miss)"], [c, "#b9ccc4"]].map(([n, k]) => n ? `<i style="width:${n / most * 100}%;background:${k}"></i>` : "").join("")}</span><span class="v num">${a} of ${a + b + c} done</span></div>`).join("");
+  $("flags").innerHTML = [...flags].sort((a, b) => b.right - a.right).map(f => `<li class="${f.right ? "yes" : ""}"><span>Moment ${f.moment}. ${esc(f.why)}</span><span class="v">${f.right ? "Confirmed" : "False alarm"}</span></li>`).join("");
+  $("aim").textContent = `Higher accuracy on the ward. Today it finds ${CLIPS.score.found} of ${CLIPS.score.real} moments, and ${CLIPS.missed.right} of its ${CLIPS.missed.flags} missed hand rub alerts was right.`;
 }
 
-/* ---------- sample data for scenes 7 and 8 ---------- */
-const PEOPLE = {
-  "Nurse A": { role:"Ward nurse", moments:[[9,9],[4,3],[3,2],[9,7],[5,5]], rubs:[14,13], avg:34, missed:{"thumbs":1,"fingertips":1} },
-  "Nurse C": { role:"Ward nurse", moments:[[8,8],[3,3],[2,2],[8,8],[4,3]], rubs:[12,12], avg:41, missed:{} },
-  "Dr D":    { role:"OPD doctor", moments:[[11,9],[0,0],[0,0],[11,8],[0,0]], rubs:[17,15], avg:26, missed:{"wrists":2,"fingertips":1} },
-  "Ward boy B": { role:"Ward boy", moments:[[0,0],[0,0],[0,0],[6,3],[7,4]], rubs:[9,5], avg:18, missed:{"between fingers":4,"thumbs":4,"fingertips":3} },
-  "Attendant E": { role:"Patient attendant", moments:[[5,3],[0,0],[0,0],[0,0],[0,0]], rubs:[4,3], avg:22, missed:{"backs of fingers":1} },
+/* ---------- moving through the story ---------- */
+const scenes = [...document.querySelectorAll(".scene")], chapters = [...new Set(scenes.map(s => s.dataset.chapter).filter(Boolean))];
+let cur = 0, playing = false;
+$("chapters").innerHTML = chapters.map(c => `<li><button>${c}</button></li>`).join("");
+[...$("chapters").children].forEach((li, i) => li.firstChild.onclick = () => show(scenes.findIndex(s => s.dataset.chapter === chapters[i])));
+function onward(seconds) { if (playing && cur < scenes.length - 1) later(seconds * 1000, () => show(cur + 1)); }
+function show(i) {
+  cur = Math.max(0, Math.min(scenes.length - 1, i));
+  acts.forEach(clearTimeout); acts = [];
+  document.querySelectorAll("video").forEach(v => { v.onended = v.ontimeupdate = null; v.pause(); });
+  document.querySelectorAll(".ping").forEach(p => p.classList.remove("ping"));
+  scenes.forEach((s, k) => s.classList.toggle("on", k === cur));
+  [...$("chapters").children].forEach((li, k) => li.classList.toggle("on", chapters[k] === scenes[cur].dataset.chapter));
+  const s = scenes[cur];
+  if (s.dataset.rub) rub(s); else SCENES[s.id]?.();
+  if (s.dataset.hold) onward(+s.dataset.hold);
+}
+function setPlay(yes) { playing = yes; $("play").setAttribute("aria-label", yes ? "Pause the story" : "Play the whole story"); $("play").querySelector("path").setAttribute("d", yes ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4v16l13-8z"); }
+$("play").onclick = () => { setPlay(!playing); if (playing) show(cur || 1); };
+$("start").onclick = () => { setPlay(true); show(1); };
+$("prev").onclick = () => show(cur - 1);
+$("next").onclick = () => show(cur + 1);
+$("sound").onclick = () => { quiet = !quiet; $("sound").setAttribute("aria-pressed", !quiet); $("sound").querySelector(".w").style.opacity = quiet ? 0 : 1; };
+$("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+document.onkeydown = e => {
+  if (["ArrowRight", "PageDown"].includes(e.key)) show(cur + 1);
+  if (["ArrowLeft", "PageUp"].includes(e.key)) show(cur - 1);
+  if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); $("play").click(); }
+  if (e.key === "f") $("full").click();
 };
-const MNAMES = ["1 Before patient", "2 Before clean task", "3 After body fluid", "4 After patient", "5 After surroundings"];
-const pct = (a, b) => b ? Math.round(100 * a / b) : null;
-const col = p => p === null ? "#cbd5da" : p >= 80 ? "var(--green)" : p >= 60 ? "var(--amber)" : "var(--red)";
-const hbar = (label, p, note) => `<div class="hbar"><span>${esc(label)}</span><span class="tr"><i style="width:${p ?? 0}%;background:${col(p)}"></i></span><em>${p === null ? "–" : p + "%"}</em></div>${note ? `<div class="muted" style="font-size:13px;margin:-4px 0 6px">${esc(note)}</div>` : ""}`;
-let curPerson = "Ward boy B";
-$("people").innerHTML = Object.keys(PEOPLE).map(n => `<button data-n="${esc(n)}">${esc(n)}</button>`).join("");
-$("people").onclick = e => { const b = e.target.closest("button"); if (b) report(b.dataset.n); };
-function report(name) {
-  curPerson = name; const p = PEOPLE[name];
-  [...$("people").children].forEach(b => b.classList.toggle("on", b.dataset.n === name));
-  const done = p.moments.reduce((a, m) => a + m[1], 0), all = p.moments.reduce((a, m) => a + m[0], 0);
-  const top = Object.entries(p.missed).sort((a, b) => b[1] - a[1])[0];
-  $("kpis").innerHTML = [[pct(done, all) + "%", `moments compliant (${done} of ${all})`], [`${p.rubs[1]} / ${p.rubs[0]}`, "hand rubs passed"],
-    [p.avg + " s", "average rub time"], [top ? cap(top[0]) : "None", "most-missed step"], [esc(p.role), "role"]]
-    .map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join("");
-  $("rmoments").innerHTML = p.moments.map((m, i) => hbar(MNAMES[i], m[0] ? pct(m[1], m[0]) : null, m[0] ? `${m[1]} of ${m[0]}` : "not part of this role")).join("");
-  const steps = Object.entries(p.missed).sort((a, b) => b[1] - a[1]);
-  $("rsteps").innerHTML = steps.length ? steps.map(([s, k]) => hbar(cap(s), Math.round(100 * k / p.rubs[0]), `missed in ${k} of ${p.rubs[0]} rubs`)).join("") : `<p class="muted">No step missed today.</p>`;
-  const ev = name === "Ward boy B"
-    ? [["09:14:20", "good", "Badge read, ward door"], ["09:14:31", "bad", "Rub not complete: missed between fingers, thumbs, fingertips"], ["09:16:42", "bad", "Moment 1 missed at Bed B: buzzer + phone"], ["09:17:15", "good", "Rub passed, 31 s"], ["11:02:09", "warn", "Moment 5 rub 41 s after leaving (late)"]]
-    : [["09:14:02", "good", "Badge read, ward door"], ["09:14:58", "good", "Rub passed, 50 s"], ["09:15:00", "good", "Moment 1 compliant, Bed A"], ["09:18:15", "bad", "Moment 4 missed, Bed A: buzzer"], ["09:18:30", "good", "Rub passed, 29 s"]];
-  $("rlog").innerHTML = ev.map(([t, c, x]) => `<li class="${c}"><time>${t}</time><span><b>${esc(x.split(":")[0])}</b>${esc(x.includes(":") ? x.slice(x.indexOf(":")) : "")}</span></li>`).join("");
-}
-
-/* ---------- scene 8: ward dashboard ---------- */
-function dashboard() {
-  const roles = {};
-  for (const p of Object.values(PEOPLE)) { const r = roles[p.role] ||= [0, 0]; p.moments.forEach(m => { r[0] += m[0]; r[1] += m[1]; }); }
-  const totals = [0, 1, 2, 3, 4].map(i => Object.values(PEOPLE).reduce((a, p) => [a[0] + p.moments[i][0], a[1] + p.moments[i][1]], [0, 0]));
-  const all = totals.reduce((a, t) => [a[0] + t[0], a[1] + t[1]], [0, 0]);
-  const missed = {}; Object.values(PEOPLE).forEach(p => Object.entries(p.missed).forEach(([s, k]) => missed[s] = (missed[s] || 0) + k));
-  const top = Object.entries(missed).sort((a, b) => b[1] - a[1])[0];
-  const rubs = Object.values(PEOPLE).reduce((a, p) => [a[0] + p.rubs[0], a[1] + p.rubs[1]], [0, 0]);
-  $("dkpis").innerHTML = [[pct(all[1], all[0]) + "%", `moments compliant (${all[1]} of ${all[0]})`], [pct(rubs[1], rubs[0]) + "%", `rubs passed (${rubs[1]} of ${rubs[0]})`],
-    [cap(top[0]), `most-missed step (${top[1]} times)`], ["2", "alerts in the last hour"], ["5", "staff on shift"]]
-    .map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join("");
-  $("drole").innerHTML = Object.entries(roles).map(([r, v]) => hbar(r, pct(v[1], v[0]), `${v[1]} of ${v[0]}`)).join("");
-  $("dmoment").innerHTML = totals.map((t, i) => hbar(MNAMES[i], pct(t[1], t[0]), `${t[1]} of ${t[0]}`)).join("");
-  const feed = [["good", "Moment 1 compliant: Nurse C, Bed B"], ["bad", "Rub not complete: Ward boy B, missed thumbs"], ["good", "Rub passed: Dr D, 27 s"],
-    ["bad", "Moment 4 missed: Nurse A, Bed A, buzzer"], ["good", "Moment 5 compliant: Attendant E"], ["warn", "Rub 18 s of 20 s: Ward boy B"]];
-  $("dlog").innerHTML = ""; let k = 0; clearInterval(scenes[7]._iv);
-  const push = () => { const [c, x] = feed[k++ % feed.length], li = document.createElement("li"); li.className = c;
-    li.innerHTML = `<time>${new Date().toTimeString().slice(0, 8)}</time><span><b>${esc(x.split(":")[0])}</b>${esc(x.slice(x.indexOf(":")))}</span>`; $("dlog").prepend(li); };
-  for (let i = 0; i < 4; i++) push();
-  scenes[7]._iv = setInterval(push, 2600);
-}
-
-["best_wash", "not_done_properly"].forEach(n => watchVideo($("v-" + n)));
-watchVideo($("v-moment"));
-go(0);
+const fit = () => { const k = Math.min(innerWidth / 1600, innerHeight / 900); $("stage").style.transform = `scale(${k}) translate(-50%,-50%)`; };
+onresize = fit; fit(); show(0);
 }
 </script>
 </body>
