@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hand rub check</title>
+<meta name="claude:search" content="A live hand rub coach that watches your hands through the camera and ticks off the seven WHO hand rub steps as you do them. It warns about faults as they happen, such as a step done too briefly or hands out of view, and gives a pass or fail at the end. Styled like the hand hygiene poster beside a sanitiser dispenser, in theatre green.">
+<style>
+/* VOICE work: a tool used at the bedside, calm and legible
+   IDEA the WHO hand rub poster beside the dispenser, filling in as you rub
+   PICTURE live camera with the crop square, beside the seven step pictures that tick as they are done
+   COLOUR white ground, theatre green band, mint for done, red for faults
+   TYPE system sans, heavy for the title and current step
+   LAYOUT laptop: camera left, steps right, teach and rules below; phone: camera, steps, then the rest */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1311);--ink:light-dark(#10201c,#e4eeea);--soft:light-dark(#4d615b,#9fb4ad);--band:#0b5d4f;--band2:#0e7262;--mint:#1fb886;--mintbg:light-dark(#e3f7ef,#123329);--bad:#cf3a2b;--badbg:light-dark(#fdebe8,#3a1915);--warn:#c98400;--line:light-dark(#dbe5e1,#24332e);--panel:light-dark(#f3f8f6,#111c19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+button{font:inherit;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--band2)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--band);border-color:var(--band);color:#fff;font-weight:650}
+button.small{min-height:36px;padding:0 12px;font-size:14px}
+header{background:var(--band);color:#fff;padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+header h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;flex:1 1 auto}
+header .who{font-size:14px;opacity:.85}
+header button{background:#fff;color:var(--band);border:0;font-weight:700}
+header button.small{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);font-weight:600}
+#status{font-size:14px;background:rgba(255,255,255,.14);padding:6px 12px;border-radius:99px}
+main{padding:20px max(4vw,16px) 40px;max-width:1400px;margin:0 auto}
+.live{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+.cam{position:relative;background:#0d1a17;border-radius:14px;overflow:hidden;aspect-ratio:4/3}
+.cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+#box{position:absolute;border:3px solid var(--mint);border-radius:8px;display:none;transition:all .12s linear}
+#idle{position:absolute;inset:0;display:grid;place-items:center;color:#cfe;text-align:center;padding:24px;font-size:18px}
+#fault{position:absolute;left:12px;right:12px;top:12px;background:var(--bad);color:#fff;font-weight:650;padding:10px 14px;border-radius:10px;display:none;font-size:17px}
+#fault.mild{background:var(--warn)}
+#now{position:absolute;left:0;right:0;bottom:0;padding:14px 16px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;display:flex;justify-content:space-between;align-items:end;gap:12px}
+#now b{font-size:clamp(22px,3vw,34px);line-height:1.05;letter-spacing:-.02em}
+#now span{font-size:14px;opacity:.9;white-space:nowrap}
+.timer{margin-top:14px}
+.track{height:14px;background:var(--panel);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.fill{height:100%;width:0;background:var(--mint);transition:width .3s}
+.timer p{margin:6px 0 0;display:flex;justify-content:space-between;color:var(--soft);font-size:15px}
+.timer p b{color:var(--ink);font-size:20px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.row label{font-size:15px;color:var(--soft);display:flex;gap:8px;align-items:center}
+.steps h2,.sec h2{font-size:22px;letter-spacing:-.01em;margin:0 0 10px}
+.step{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 8px;border-radius:12px;border:2px solid transparent}
+.step+.step{margin-top:4px}
+.step img{width:64px;height:64px;border-radius:10px;object-fit:cover;display:block}
+.step .n{font-weight:650;line-height:1.2}
+.step .bar{height:6px;background:var(--line);border-radius:9px;margin-top:6px;overflow:hidden}
+.step .bar i{display:block;height:100%;width:0;background:var(--mint);transition:width .3s}
+.step .t{font-size:14px;color:var(--soft);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.step.next{border-color:var(--line);background:var(--panel)}
+.step.now{border-color:var(--mint)}
+.step.done .n::after{content:" ✓";color:var(--mint)}
+.step.off{opacity:.45}
+.step.missed{background:var(--badbg)}
+.step.improper{background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.step.improper .t{color:var(--warn);font-weight:650}
+#scoreline{margin:10px 0 0;font-size:16px}
+#scoreline b{font-size:20px}
+#result{border-radius:14px;padding:16px 18px;margin-bottom:14px;display:none}
+#result.pass{background:var(--mintbg)}#result.fail{background:var(--badbg)}
+#result h3{margin:0;font-size:30px;line-height:1.05;letter-spacing:-.02em}
+#result.pass h3{color:var(--mint)}#result.fail h3{color:var(--bad)}
+#result ul{margin:8px 0 0;padding-left:20px}
+.below{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;margin-top:34px}
+.sec{border-top:1px solid var(--line);padding-top:18px}
+.sec>p{color:var(--soft);margin:0 0 12px;max-width:68ch}
+.teach{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--panel)}
+.tile img,.tile .none{width:100%;aspect-ratio:1;border-radius:8px;object-fit:cover;display:block}
+.tile .none{background:repeating-linear-gradient(45deg,var(--line) 0 6px,transparent 6px 14px);display:grid;place-items:center;font-size:13px;color:var(--soft);text-align:center;padding:6px}
+.tile .n{font-size:14px;font-weight:650;margin:6px 0;line-height:1.2;min-height:2.4em}
+.tile .b{display:flex;gap:6px}
+.tile button{flex:1;padding:0 4px;min-height:36px;font-size:13px}
+.tile button.have{background:var(--mintbg);border-color:var(--mint)}
+#teachmsg{margin-top:12px;min-height:1.5em;font-size:15px}
+#progress{height:8px;margin-top:8px;display:none}
+.form{display:grid;gap:14px}
+.form label{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.form input[type=range]{width:55%;accent-color:var(--band2)}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px}
+.checks label{display:flex;gap:6px;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600}
+td.r{white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.vid{margin-top:34px}
+.vid>p{color:var(--soft);margin:0 0 12px;max-width:80ch}
+#cmp{margin-top:16px}
+#cmp h3{font-size:20px;margin:0 0 6px}
+.cmpgrid{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 10px;align-items:center;margin:10px 0}
+.strip{position:relative;height:28px;border-radius:7px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.strip i{position:absolute;top:0;bottom:0}
+.axis{position:relative;height:16px;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--soft)}
+.key b{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+td.ok{color:var(--mint);font-weight:650}td.bad{color:var(--bad);font-weight:650}
+#coach{position:fixed;inset:0;background:rgba(5,15,12,.82);display:none;place-items:center;z-index:5;padding:16px}
+#coach div{background:var(--bg);border-radius:16px;padding:18px;max-width:420px;width:100%;text-align:center}
+#coach img{width:100%;border-radius:12px;display:block}
+#coach b{display:block;font-size:26px;margin-top:10px}
+#coach span{font-size:56px;font-weight:800;color:var(--band2);font-variant-numeric:tabular-nums}
+footer{color:var(--soft);font-size:13px;padding:0 max(4vw,16px) 24px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){.live,.below{grid-template-columns:minmax(0,1fr)}.teach{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:520px){.teach{grid-template-columns:repeat(2,minmax(0,1fr))}.step{grid-template-columns:52px minmax(0,1fr) auto}.step img{width:52px;height:52px}}
+@media(prefers-reduced-motion:reduce){#box,.fill,.step .bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Hand rub check</h1>
+  <span id="status">Connecting…</span>
+  <button id="flip" class="small" title="Front or back camera">Switch camera</button>
+  <button id="cambtn">Start camera</button>
+</header>
+<main>
+  <section class="live">
+    <div>
+      <div class="cam">
+        <video id="video" playsinline muted></video>
+        <div id="box"></div>
+        <div id="idle">Press “Start camera”. Point it at your hands from about 40 cm, from above or in front.<br>Pictures are graded on the computer running the app and are never saved.</div>
+        <div id="fault"></div>
+        <div id="now"><b id="nowstep">Waiting for hands</b><span id="nowconf"></span></div>
+      </div>
+      <div class="timer">
+        <div class="track"><div class="fill" id="tfill"></div></div>
+        <p><span><b id="secs">0</b> s rubbing</span><span id="need">needs 20 s</span></p>
+      </div>
+      <p id="scoreline"></p>
+      <div class="row">
+        <button id="finish" class="small">Finish now</button>
+        <button id="again" class="small">Start again</button>
+        <label><input type="checkbox" id="speak"> Read faults aloud</label>
+        <label><input type="checkbox" id="moving" checked> Show moving pictures</label>
+      </div>
+    </div>
+    <div class="steps">
+      <div id="result"><h3 id="rtitle"></h3><div id="rtext"></div><ul id="rlist"></ul></div>
+      <h2>The seven steps</h2>
+      <div id="steplist"></div>
+    </div>
+  </section>
+
+  <section class="sec vid" id="vidsec">
+    <h2>Example videos</h2>
+    <p>A best hand wash and one not done properly, both by people the model never trained on, go through the same checks as the camera. What really happens is labelled second by second; after each video the app's result is compared with it. Rules: wash basin, 40 s, steps 1–6. You can also play your own recording.</p>
+    <div class="row" id="samplebtns"></div>
+    <div class="row"><label for="vidfile">Or your own video:</label><input type="file" id="vidfile" accept="video/*"><button id="vidstop" class="small">Stop video</button></div>
+    <div id="cmp"></div>
+  </section>
+
+  <section class="below">
+    <div class="sec">
+      <h2>Teach it hands</h2>
+      <p>The model learnt from sink videos filmed in other hospitals. Recordings of real hand rubs with this camera make it much more reliable, and recordings from several people make it work for anyone's hands. Give each person a code such as p01, never a real name. Press <b>Teach</b> and do the movement for 8 seconds. Then press <b>Check</b> for a second, separate recording, which is used to measure whether teaching helped. Only number summaries of the pictures are kept.</p>
+      <div class="row" style="margin:0 0 12px"><label for="person">Person code</label><input id="person" maxlength="20" placeholder="p01" style="font:inherit;font-size:16px;width:7em;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"><button id="setperson" class="small">Use</button><span id="people" style="font-size:14px;color:var(--soft)"></span></div>
+      <div class="teach" id="teach"></div>
+      <div class="row">
+        <button id="train" class="go">Update the model</button>
+        <button id="forget" class="small">Forget my recordings</button>
+      </div>
+      <div class="track" id="progress"><div class="fill" id="pfill"></div></div>
+      <div id="teachmsg"></div>
+    </div>
+    <div class="sec">
+      <h2>Rules</h2>
+      <div class="row" style="margin:0 0 12px"><button id="preset_basin" class="small">Wash basin: 40 s, steps 1–6</button><button id="preset_rub" class="small">Hand rub: 20 s, all 7 steps</button></div>
+      <form class="form" id="rules" onsubmit="return false">
+        <label for="minstep">Each step at least <b><span id="minstepv">1</span> s</b><input type="range" id="minstep" min="0.5" max="5" step="0.5" value="1"></label>
+        <label for="mintotal">Whole rub at least <b><span id="mintotalv">20</span> s</b><input type="range" id="mintotal" min="10" max="60" step="5" value="20"></label>
+        <div class="checks" id="req"></div>
+        <label for="level">How strict<select id="level" style="font:inherit;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
+          <option value="easy">Easy (lightest): steps count from 0.5 s, close guesses count, time runs while hands are in view</option>
+          <option value="easy_medium">Easy–medium: drops only very doubtful moments</option>
+          <option value="medium">Medium: the step must look fairly clear</option>
+          <option value="strict">Strict: the step must look clearly right</option></select></label>
+        <div><button id="apply" class="small">Apply rules</button></div>
+      </form>
+      <h2 style="margin-top:26px">Recent rubs</h2>
+      <div class="scroll"><table><thead><tr><th>Time</th><th>Result</th><th>Seconds</th><th>Faults</th></tr></thead><tbody id="hist"><tr><td colspan="4">None yet.</td></tr></tbody></table></div>
+    </div>
+  </section>
+</main>
+<div id="coach"><div><img id="coachimg" alt=""><b id="coachname"></b><span id="coachcount">3</span><div id="coachtext"></div></div></div>
+<footer>Step pictures: Kaggle Hand Wash Dataset sample (CC BY-SA 4.0). This is a training aid, not a certified device. Results are kept in data/results.jsonl on this computer.</footer>
+<script>
+{
+const HOW={0:"Not a step: hands in view but not rubbing. Reach for the dispenser, hold still, adjust a ring.",1:"Rub palm to palm.",2:"Right palm over the back of the left hand, fingers interlaced, then swap.",3:"Palm to palm with fingers interlaced.",4:"Backs of fingers against the opposite palm, fingers interlocked.",5:"Clasp each thumb in the other palm and rub round it.",6:"Rub the fingertips round in the opposite palm, both hands.",7:"Grip each wrist with the other hand and rub round it."};
+const $=id=>document.getElementById(id);
+const KEY=new URLSearchParams(location.search).get("key")?`?key=${encodeURIComponent(new URLSearchParams(location.search).get("key"))}`:"";
+let facing="user";
+let fileMode=false,fileOffset=0,lastVideoT=0,sample=null,samples=[],startVideoT=null,mirror=true,ws,info={model:"",personal:false,classes:["other","palm to palm","back of hands","between fingers","backs of fingers","thumbs","fingertips","wrists"],steps:[1,2,3,4,5,6,7],min_step_s:1,min_total_s:20,required:[1,2,3,4,5,6,7],taught:[]},state=null,stream=null,timer=null,inflight=0,teaching=null,lastSpoken="",spokeAt=0,history=[];
+const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+const name=s=>info.classes[s][0].toUpperCase()+info.classes[s].slice(1);
+const pic=(s,moving)=>`/static/steps/${s}.${moving?"webp":"jpg"}`;
+
+function connect(){
+  ws=new WebSocket(`${location.protocol==="https:"?"wss":"ws"}://${location.host}/ws${KEY}`);ws.binaryType="arraybuffer";
+  ws.onopen=()=>{$("status").textContent="Loading model…";const p=localStorage.getItem("person");if(p)send({cmd:"person",person:p})};
+  ws.onclose=()=>{$("status").textContent="Not connected. Is the server running?";inflight=0;setTimeout(connect,2000)};
+  ws.onmessage=e=>handle(JSON.parse(e.data));
+}
+function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
+
+function handle(m){
+  if(m.type==="hello"){info=m;$("person").value=m.person;$("people").textContent=Object.keys(m.people||{}).length?"Recorded: "+Object.entries(m.people).map(([p,n])=>`${p} (${n})`).join(", "):"";$("status").textContent=`Model: ${m.model}${m.personal?" + your hands":""}`;$("status").title=Object.entries(m.test||{}).map(([k,v])=>`${k}: macro-F1 ${v.macro_f1} on unseen people`).join("\n");buildSteps();buildTeach();buildRules();if(m.stale)note("The base model has been retrained. Your recordings are kept: press “Update the model” to teach the new one.");}
+  else if(m.type==="state"){inflight=Math.max(0,inflight-1);state=m;if(fileMode&&m.start_t!=null)startVideoT=m.start_t-fileOffset;draw();if(teaching&&m.teach!==null)teachTick(m.teach)}
+  else if(m.type==="result")showResult(m);
+  else if(m.type==="taught"){note(`Saved: ${name(m.step)}, ${m.round===1?"teach":"check"} recording (${(m.frames/10).toFixed(1)} s).`);info.taught=[...new Set([...info.taught,`r${m.round}_s${m.step}`])];buildTeach()}
+  else if(m.type==="progress"){$("progress").style.display="block";$("pfill").style.width=Math.round(m.value*100)+"%"}
+  else if(m.type==="trained"){$("progress").style.display="none";$("train").disabled=false;
+    const f=r=>`${r.clips} of ${r.n} check recordings right (${Math.round(r.frames*100)}% of moments)`;
+    const by=m.after?Object.entries(m.after.per_step).map(([k,v])=>`${k==="0"?"not a step":name(+k)} ${v?"✓":"✗"}`).join(", "):"";
+    note(m.before?`Before teaching: ${f(m.before)}. After: ${f(m.after)}. Check recordings by step: ${by}. The updated model is now in use.`:"Updated. Record some Check clips too, to measure the gain.")}
+  else if(m.type==="error"||m.type==="note"){note(m.text,m.type==="error");$("train").disabled=false;$("progress").style.display="none"}
+}
+function note(t,bad){const n=$("teachmsg");n.textContent=t;n.style.color=bad?"var(--bad)":""}
+
+function buildSteps(){
+  $("steplist").innerHTML=info.steps.map(s=>`<div class="step" id="st${s}"><img src="${pic(s,false)}" alt=""><div><div class="n">${s}. ${name(s)}</div><div class="bar"><i></i></div></div><div class="t">–</div></div>`).join("");
+  $("need").textContent=`needs ${info.min_total_s} s`;draw();
+}
+function buildTeach(){
+  const t=new Set(info.taught);
+  $("teach").innerHTML=[0,...info.steps].map(s=>`<div class="tile">${s?`<img src="${pic(s,false)}" alt="">`:`<div class="none">Hands in view, not rubbing</div>`}<div class="n">${s?s+". "+name(s):"Not a step"}</div><div class="b"><button data-s="${s}" data-r="1" class="${t.has(`r1_s${s}`)?"have":""}">Teach</button><button data-s="${s}" data-r="2" class="${t.has(`r2_s${s}`)?"have":""}">Check</button></div></div>`).join("");
+}
+function buildRules(){
+  $("minstep").value=info.min_step_s;$("minstepv").textContent=info.min_step_s;$("mintotal").value=info.min_total_s;$("mintotalv").textContent=info.min_total_s;
+  $("level").value=info.level||"medium";
+  $("req").innerHTML=info.steps.map(s=>`<label><input type="checkbox" value="${s}" ${info.required.includes(s)?"checked":""}> ${name(s)}</label>`).join("");
+}
+
+function draw(){
+  if(!info)return;
+  const st=state||{phase:"waiting",seconds:{},covered:[],duration:0,faults:[],step:0,hands:0};
+  const rubbing=st.phase==="rubbing";
+  for(const s of info.steps){
+    const el=$("st"+s);if(!el)continue;
+    const sec=st.seconds[s]||0,req=info.required.includes(s);
+    const unclear=(st.unclear||{})[s]||0,q=(st.quality||{})[s],bad=(st.improper||[]).includes(s)||(rubbing&&unclear>=info.min_step_s/2&&!st.covered.includes(s));
+    el.className="step"+(!req?" off":"")+(st.covered.includes(s)?" done":"")+(bad?" improper":"")+(rubbing&&st.step===s?" now":"")+(rubbing&&st.next===s&&st.step!==s?" next":"");
+    el.querySelector("i").style.width=Math.min(100,100*sec/info.min_step_s)+"%";
+    el.querySelector(".t").textContent=!req?"not graded":bad?"not done properly":q!==undefined&&st.calibrated?`${sec.toFixed(1)} s · ${Math.round(q*100)}%`:`${sec.toFixed(1)} s`;
+    const img=el.querySelector("img"),want=pic(s,$("moving").checked&&rubbing&&(st.step===s||(st.next===s&&st.step!==s)));
+    if(!img.src.endsWith(want))img.src=want;
+  }
+  $("secs").textContent=Math.floor(st.duration);
+  $("tfill").style.width=Math.min(100,100*st.duration/info.min_total_s)+"%";
+  $("nowstep").textContent=!(stream||fileMode)?"Camera off":rubbing?(st.step?name(st.step):"…"):st.hands?"Keep your hands in view":"Waiting for hands";
+  const need=info.required.length,ok=st.covered.filter(x=>info.required.includes(x)).length;
+  $("scoreline").innerHTML=rubbing||st.duration?`Done properly: <b>${ok} of ${need}</b> steps${st.calibrated?` · technique score <b>${Math.round((st.score||0)*100)}%</b>`:""}`:"";
+  $("nowconf").textContent=rubbing&&st.step?`${Math.round(st.confidence*100)}% ${st.calibrated?"likely right":"sure"}`:rubbing&&st.next?`Next: ${name(st.next)}`:"";
+  const f=st.faults[0],fb=$("fault");
+  fb.style.display=f?"block":"none";
+  if(f){fb.textContent=f.text;fb.className=["too_short","not_a_step"].includes(f.code)?"mild":"";speak(f)}
+  const b=$("box");
+  if(st.box&&(stream||fileMode)){b.style.display="block";b.style.left=(mirror?1-st.box[0]-st.box[2]:st.box[0])*100+"%";b.style.top=st.box[1]*100+"%";b.style.width=st.box[2]*100+"%";b.style.height=st.box[3]*100+"%";b.style.borderColor=st.hands?"var(--mint)":"var(--warn)"}else b.style.display="none";
+  if(rubbing)$("result").style.display="none";
+}
+function speak(f){
+  if(!$("speak").checked||!window.speechSynthesis)return;
+  const now=Date.now();if(f.text===lastSpoken&&now-spokeAt<8000)return;if(now-spokeAt<3000)return;
+  lastSpoken=f.text;spokeAt=now;speechSynthesis.speak(new SpeechSynthesisUtterance(f.text));
+}
+function showResult(r){
+  const box=$("result");box.style.display="block";box.className=r.passed?"pass":"fail";
+  $("rtitle").textContent=r.passed?"Passed":"Not complete";
+  $("rtext").textContent=`${Math.round(r.duration_s)} s of rubbing, ${r.steps_covered.length} of ${info.required.length} steps done.`;
+  $("rlist").innerHTML="";for(const f of r.faults){const li=document.createElement("li");li.textContent=f.text;$("rlist").appendChild(li)}
+  for(const s of r.steps_missed){const el=$("st"+s);if(el)el.classList.add("missed")}
+  if($("speak").checked&&window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(r.passed?"Passed":"Not complete. "+r.faults.map(f=>f.text).join(". ")));
+  history.unshift(r);renderHistory();
+  if(fileMode||sample)compare(r);
+}
+function renderHistory(){
+  const tb=$("hist");tb.innerHTML="";
+  for(const r of history.slice(0,12)){
+    const tr=document.createElement("tr"),cells=[new Date(r.ended_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}),r.passed?"Pass":"Fail",Math.round(r.duration_s),r.faults.map(f=>f.text).join("; ")||"None"];
+    cells.forEach((c,i)=>{const td=document.createElement("td");td.textContent=c;if(i<3)td.className="r";if(i===1)td.style.color=r.passed?"var(--mint)":"var(--bad)";tr.appendChild(td)});tb.appendChild(tr);
+  }
+}
+
+async function startCam(){
+  if(fileMode)stopVideo(false);
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;clearInterval(timer);$("video").srcObject=null;$("idle").style.display="grid";$("cambtn").textContent="Start camera";draw();return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:30},facingMode:facing},audio:false})}
+  catch(e){$("idle").textContent="The camera could not be opened: "+e.message+". Allow camera access for this page and try again.";return}
+  const v=$("video");v.srcObject=stream;v.style.transform=facing==="user"?"scaleX(-1)":"none";mirror=facing==="user";await v.play();$("idle").style.display="none";$("cambtn").textContent="Stop camera";
+  timer=setInterval(sendFrame,1000/12);
+}
+function sendFrame(){
+  const v=$("video");if(!v.videoWidth||!ws||ws.readyState!==1||inflight>=2)return;
+  const w=640,h=Math.round(640*v.videoHeight/v.videoWidth);if(canvas.width!==w){canvas.width=w;canvas.height=h}
+  ctx.drawImage(v,0,0,w,h);const t=fileMode?fileOffset+v.currentTime:performance.now()/1000;inflight++;
+  canvas.toBlob(async b=>{if(!b){inflight--;return}const head=new Float64Array([t]);ws.send(await new Blob([head,b]).arrayBuffer())},"image/jpeg",0.75);
+}
+
+const COLOR=["#c9d3cf","#1b9e77","#d95f02","#7570b3","#e7298a","#66a61e","#e6ab02","#1f78b4"];
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c])}
+function stopVideo(finish){
+  const v=$("video");clearInterval(timer);v.pause();fileMode=false;
+  if(finish)setTimeout(()=>{send({cmd:"finish"});send({cmd:"camera",mode:"close"})},700);   // let the last frames arrive first
+  v.removeAttribute("src");v.load();$("idle").style.display="grid";draw();
+}
+async function playVideo(url,smp){
+  if(stream)await startCam();                                   // stops the camera
+  clearInterval(timer);sample=smp;startVideoT=null;$("cmp").innerHTML=smp?`<p><b>Playing:</b> ${esc(smp.text)}</p><ul>${(smp.notes||[]).map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:"<p>Playing your video…</p>";
+  send({cmd:"reset"});send({cmd:"camera",mode:smp&&smp.camera?smp.camera:"close"});
+  if(smp)send({cmd:"settings",min_step_s:+$("minstep").value,min_total_s:smp.rules.min_total_s,required:smp.rules.required,level:$("level").value});
+  const v=$("video");v.srcObject=null;v.src=url;v.muted=true;v.style.transform="none";mirror=false;
+  fileMode=true;fileOffset=performance.now()/1000+5;$("idle").style.display="none";
+  v.onended=()=>stopVideo(true);
+  await v.play();timer=setInterval(sendFrame,1000/12);
+}
+function strip(segs,total){
+  return `<div class="strip">${segs.map(([s,a,b])=>`<i style="left:${100*Math.max(0,a)/total}%;width:${100*Math.max(0,Math.min(b,total)-Math.max(0,a))/total}%;background:${COLOR[s]}" title="${s?name(s):"no step"} ${a.toFixed(1)}–${b.toFixed(1)} s"></i>`).join("")}</div>`;
+}
+function stepAt(segs,t){const g=segs.find(([s,a,b])=>t>=a&&t<b);return g?g[0]:0}
+function compare(r){
+  const off=startVideoT??0,app=(r.timeline||[]).map(([s,a,b])=>[s,a+off,b+off]);
+  const total=Math.max(sample?sample.seconds:0,app.length?app[app.length-1][2]:0,1);
+  const ticks=[];for(let t=0;t<=total+0.01;t+=total>60?10:5)ticks.push(t);
+  const axis=`<div class="axis">${ticks.map(t=>`<span style="left:${Math.min(97,Math.max(2,100*t/total))}%">${t} s</span>`).join("")}</div>`;
+  const used=[...new Set([...(sample?sample.truth:[]),...app].map(x=>x[0]).filter(x=>x))].sort();
+  let h=`<h3>${sample?"What really happened, and what the app saw":"What the app saw"}</h3><div class="cmpgrid">`;
+  if(sample)h+=`<b>Really</b>${strip(sample.truth,total)}`;
+  h+=`<b>App saw</b>${strip(app,total)}<span></span>${axis}</div><div class="key">${used.map(s=>`<span><b style="background:${COLOR[s]}"></b>${name(s)}</span>`).join("")}<span><b style="background:${COLOR[0]}"></b>no step</span></div>`;
+  if(sample){
+    const need=r.not_graded?info.steps.filter(s=>!r.not_graded.includes(s)):info.required;
+    const truthSec={};sample.truth.forEach(([s,a,b])=>truthSec[s]=(truthSec[s]||0)+b-a);
+    const rows=info.steps.map(s=>{
+      const really=truthSec[s]||0,got=r.per_step_seconds[s]||0,counted=r.steps_covered.includes(s),graded=need.includes(s);
+      let verdict,ok;
+      if(really&&counted){ok=true;verdict="found"}
+      else if(really){ok=false;const seen={};sample.truth.filter(x=>x[0]===s).forEach(([,a,b])=>{for(let t=a;t<b;t+=0.1){const q=stepAt(app,t);seen[q]=(seen[q]||0)+1}});
+        const top=Object.entries(seen).sort((x,y)=>y[1]-x[1])[0];verdict=`app missed it${top?`: mostly read as ${+top[0]?name(+top[0]):"no step"}`:""}`}
+      else if(counted){ok=false;const seen={};app.filter(x=>x[0]===s).forEach(([,a,b])=>{for(let t=a;t<b;t+=0.1){const q=stepAt(sample.truth,t);seen[q]=(seen[q]||0)+1}});
+        const top=Object.entries(seen).sort((x,y)=>y[1]-x[1])[0];verdict=`not done, but the app counted it${top?` (during ${+top[0]?name(+top[0]):"no step"})`:""}`}
+      else{ok=true;verdict=graded?"not done, and the app flagged it":"not done (not graded)"}
+      return `<tr><td>${s}. ${name(s)}</td><td class="r">${really.toFixed(1)} s</td><td class="r">${got.toFixed(1)} s</td><td class="${ok?"ok":"bad"}">${ok?"✓":"✗"} ${verdict}</td></tr>`;
+    }).join("");
+    const right=info.steps.filter(s=>{const really=(truthSec[s]||0)>0,c=r.steps_covered.includes(s);return really===c}).length;
+    h+=`<p style="margin-top:12px"><b>Expected:</b> ${sample.expected}. <b>App said:</b> ${r.passed?"Passed":"Not complete"}${r.message?` (${r.message})`:""}. <b>Steps judged right: ${right} of ${info.steps.length}.</b></p>`;
+    h+=`<div class="scroll"><table><thead><tr><th>Step</th><th>Really done</th><th>App counted</th><th>Verdict</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  $("cmp").innerHTML=h;sample=null;
+}
+function teachStart(step,round){
+  if(!stream){note("Start the camera first.",true);return}
+  if(teaching)return;
+  teaching={step,round,phase:"count",n:3};$("coach").style.display="grid";
+  $("coachimg").src=step?pic(step,true):"";$("coachimg").style.display=step?"block":"none";
+  $("coachname").textContent=step?`${step}. ${name(step)}`:"Not a step";$("coachtext").textContent=HOW[step];$("coachcount").textContent="3";
+  const tick=()=>{if(!teaching)return;teaching.n--;if(teaching.n>0){$("coachcount").textContent=teaching.n;setTimeout(tick,1000)}else{teaching.phase="rec";$("coachcount").textContent="Go";send({cmd:"teach_begin",step,round});$("coach").style.display="none";$("nowstep").textContent="Recording…"}};
+  setTimeout(tick,1000);
+}
+function teachTick(n){
+  $("fault").style.display="block";$("fault").className="mild";$("fault").textContent=`Recording ${name(teaching.step)||"not a step"}: ${Math.max(0,8-n/10).toFixed(0)} s left`;
+  if(n>=80){send({cmd:"teach_end"});teaching=null;$("fault").style.display="none"}
+}
+
+$("cambtn").onclick=startCam;
+$("setperson").onclick=()=>{const p=$("person").value.trim();localStorage.setItem("person",p);send({cmd:"person",person:p})};
+$("flip").onclick=async()=>{facing=facing==="user"?"environment":"user";if(stream){await startCam();await startCam()}};
+$("finish").onclick=()=>send({cmd:"finish"});
+$("again").onclick=()=>{send({cmd:"reset"});$("result").style.display="none";state=null;draw()};
+$("moving").onchange=draw;
+$("teach").onclick=e=>{const b=e.target.closest("button");if(b)teachStart(+b.dataset.s,+b.dataset.r)};
+$("coach").onclick=()=>{if(teaching&&teaching.phase==="count"){teaching=null;$("coach").style.display="none"}};
+$("train").onclick=()=>{$("train").disabled=true;note("Updating the model on your recordings. This takes under a minute.");send({cmd:"teach_train"})};
+$("forget").onclick=()=>{if(confirm(`Delete the recordings of ${info.person}, and the updated model?`)){send({cmd:"teach_forget"});note("Forgotten. Using the original model.")}};
+$("minstep").oninput=e=>$("minstepv").textContent=e.target.value;
+$("mintotal").oninput=e=>$("mintotalv").textContent=e.target.value;
+function preset(total,steps){const t=(info.levels&&info.levels[$("level").value])||1;$("minstep").value=t;$("minstepv").textContent=t;$("mintotal").value=total;$("mintotalv").textContent=total;
+  document.querySelectorAll("#req input").forEach(i=>i.checked=steps.includes(+i.value));$("apply").click()}
+$("preset_basin").onclick=()=>preset(40,[1,2,3,4,5,6]);
+$("preset_rub").onclick=()=>preset(20,[1,2,3,4,5,6,7]);
+$("level").onchange=()=>{const t=info.levels&&info.levels[$("level").value];if(t){$("minstep").value=t;$("minstepv").textContent=t}$("apply").click()};
+$("apply").onclick=()=>send({cmd:"settings",min_step_s:+$("minstep").value,min_total_s:+$("mintotal").value,required:[...document.querySelectorAll("#req input:checked")].map(i=>+i.value),level:$("level").value});
+fetch("/static/samples/samples.json").then(r=>r.json()).then(list=>{samples=list;
+  $("samplebtns").innerHTML=list.map((x,i)=>`<button class="small" data-i="${i}" title="${x.text.replace(/"/g,"&quot;")}">${x.label||x.name}</button>`).join("")}).catch(()=>{});
+$("samplebtns").onclick=e=>{const b=e.target.closest("button");if(b){const x=samples[+b.dataset.i];playVideo(x.file,x)}};
+$("vidfile").onchange=e=>{const f=e.target.files[0];if(f)playVideo(URL.createObjectURL(f),null)};
+$("vidstop").onclick=()=>{if(fileMode)stopVideo(true)};
+fetch("/api/results"+KEY).then(r=>r.json()).then(rs=>{history=rs.reverse().concat(history);renderHistory()}).catch(()=>{});
+buildSteps();buildTeach();buildRules();
+connect();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Data and models are large / licensed separately — never commit
+data/
+models/*.task
+models/*.pt
+runs/
+cache/
+features/
+reports/*.png
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+reports/visual_qa/*.jpg
+reports/dataset_validation.json
+backups/
+cloud/.state/
+# licensed dataset videos, rebuilt by: python -m app.make_samples
+app/static/samples/real_*.mp4
+# moment clips are licensed training films (local only); hand videos rebuilt by tools/make_showcase_data.py
+showcase/videos/
+# secrets and local papers
+.env
+*.pdf
+
+# the model the app uses is shipped (runs/final); other training runs stay local
+!runs/
+runs/*
+!runs/final/
+runs/final/replay.npz

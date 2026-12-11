@@ -1,0 +1,35 @@
+{
+ "kaggle": {
+  "videos": 71,
+  "hands_found": 0.955,
+  "hands": {
+   "macro_f1": 0.714,
+   "accuracy": 0.722,
+   "per_class": {
+    "palm to palm": 0.62,
+    "back of hands": 0.98,
+    "between fingers": 0.81,
+    "backs of fingers": 0.75,
+    "thumbs": 0.53,
+    "fingertips": 0.8,
+    "wrists": 0.51
+   }
+  }
+ },
+ "metc": {
+  "videos": 46,
+  "hands_found": 0.822,
+  "hands": {
+   "macro_f1": 0.788,
+   "accuracy": 0.788,
+   "per_class": {
+    "palm to palm": 0.68,
+    "back of hands": 0.81,
+    "between fingers": 0.72,
+    "backs of fingers": 0.9,
+    "thumbs": 0.8,
+    "fingertips": 0.81
+   }
+  }
+ }
+}
