@@ -1,0 +1,75 @@
+{
+ "name": "final_20261211-0710",
+ "created": "2026-12-11T07:32:30+05:30",
+ "code": "7edb760",
+ "sources": [
+  "pskus",
+  "metc",
+  "kaggle",
+  "jurmala",
+  "own"
+ ],
+ "setting": "context_flow",
+ "backbone": "vit_small_patch14_reg4_dinov2.lvd142m",
+ "networks": 3,
+ "smooth_s": 1.1,
+ "train_videos": {
+  "pskus": 2562,
+  "metc": 122,
+  "kaggle": 186,
+  "jurmala": 2421
+ },
+ "val_videos": {
+  "pskus": 289,
+  "metc": 46,
+  "kaggle": 71
+ },
+ "network_val": [
+  0.7345,
+  0.7283,
+  0.7405
+ ],
+ "val_macro_f1": 0.7654,
+ "val_per_source": {
+  "kaggle": 0.7827,
+  "metc": 0.8525,
+  "pskus": 0.661
+ },
+ "test": {
+  "kaggle": {
+   "macro_f1": 0.764,
+   "accuracy": 0.763,
+   "clips_right": 0.824
+  },
+  "metc": {
+   "macro_f1": 0.847,
+   "accuracy": 0.855,
+   "step_done_agreement": 0.877,
+   "done_steps_found": 0.9594594594594594,
+   "skipped_steps_flagged": 0.26666666666666666,
+   "pass_fail_agreement": 0.857
+  },
+  "pskus": {
+   "macro_f1": 0.506,
+   "accuracy": 0.922,
+   "step_done_agreement": 0.827,
+   "done_steps_found": 0.574468085106383,
+   "skipped_steps_flagged": 0.9180834621329211,
+   "pass_fail_agreement": 0.983
+  }
+ },
+ "compared_with": {
+  "name": "final_20261211-0251",
+  "val_macro_f1": 0.726,
+  "val_per_source": {
+   "kaggle": 0.7151,
+   "metc": 0.8261,
+   "pskus": 0.6369
+  }
+ },
+ "decided_on": [
+  "metc",
+  "pskus"
+ ],
+ "in_use": true
+}

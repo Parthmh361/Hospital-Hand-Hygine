@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "defaults": {
+    "countdown_seconds": 3,
+    "tail_seconds": 1.0,
+    "boundary_margin_seconds": 0.5
+  },
+  "steps": {
+    "1": {"title": "PALM TO PALM", "instruction": "Rub both palms together, fingers straight."},
+    "2": {"title": "BACK OF HANDS", "instruction": "Right palm over back of left hand, fingers interlaced. Then swap."},
+    "3": {"title": "BETWEEN FINGERS", "instruction": "Palm to palm, fingers interlaced, rub between the fingers."},
+    "4": {"title": "BACKS OF FINGERS", "instruction": "Backs of fingers against the opposite palm, fingers interlocked."},
+    "5": {"title": "THUMBS", "instruction": "Clasp the left thumb in the right palm and rotate. Then swap."},
+    "6": {"title": "FINGERTIPS", "instruction": "Rub fingertips in the opposite palm in circles. Then swap."},
+    "7": {"title": "WRISTS", "instruction": "Rub each wrist with the opposite hand."}
+  },
+  "protocols": {
+    "per_step": {
+      "kind": "single_step",
+      "description": "One clip per step: 3-2-1 countdown, rub that single step for step_seconds, short tail.",
+      "step_seconds": 6.0,
+      "mistake_type": null
+    },
+    "full_rub": {
+      "kind": "sequence",
+      "description": "Complete hand rub, steps 1 to 7 in order, step_seconds each (7 x 3 s = 21 s).",
+      "order": [1, 2, 3, 4, 5, 6, 7],
+      "step_seconds": 3.0,
+      "mistake_type": null
+    },
+    "short_rub": {
+      "kind": "sequence",
+      "description": "Mistake demo: all 7 steps but the whole rub lasts only total_rub_seconds.",
+      "order": [1, 2, 3, 4, 5, 6, 7],
+      "total_rub_seconds": 12.0,
+      "mistake_type": "short_rub",
+      "notice": "Too short: 12 s of 20 s"
+    },
+    "skip_steps": {
+      "kind": "sequence",
+      "description": "Mistake demo: steps in order but some skipped (default thumbs and fingertips; 5 x 2.4 s = 12 s).",
+      "order": [1, 2, 3, 4, 5, 6, 7],
+      "skip": [5, 6],
+      "step_seconds": 2.4,
+      "mistake_type": "skip_steps",
+      "notice": "Missed: thumbs, fingertips. 12 s of 20 s"
+    },
+    "wrong_order": {
+      "kind": "sequence",
+      "description": "Mistake demo: all 7 steps, but in the wrong order.",
+      "order": [3, 1, 2, 4, 6, 5, 7],
+      "step_seconds": 3.0,
+      "mistake_type": "wrong_order",
+      "notice": "Wrong order"
+    }
+  }
+}

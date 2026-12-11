@@ -1,0 +1,42 @@
+{
+ "pskus": {
+  "videos": 16,
+  "frames": 116,
+  "frames_with_hand": 66,
+  "hands": 86,
+  "hands_centre_outside_pct": 1.2,
+  "hands_any_part_outside_pct": 3.5,
+  "two_hand_frames": 20,
+  "two_hand_frames_with_a_hand_outside_pct": 10.0
+ },
+ "jurmala": {
+  "videos": 3,
+  "frames": 19,
+  "frames_with_hand": 14,
+  "hands": 17,
+  "hands_centre_outside_pct": 0.0,
+  "hands_any_part_outside_pct": 29.4,
+  "two_hand_frames": 3,
+  "two_hand_frames_with_a_hand_outside_pct": 33.3
+ },
+ "metc": {
+  "videos": 20,
+  "frames": 146,
+  "frames_with_hand": 117,
+  "hands": 154,
+  "hands_centre_outside_pct": 2.6,
+  "hands_any_part_outside_pct": 29.2,
+  "two_hand_frames": 37,
+  "two_hand_frames_with_a_hand_outside_pct": 29.7
+ },
+ "kaggle": {
+  "videos": 20,
+  "frames": 160,
+  "frames_with_hand": 131,
+  "hands": 172,
+  "hands_centre_outside_pct": 0.0,
+  "hands_any_part_outside_pct": 0.6,
+  "two_hand_frames": 41,
+  "two_hand_frames_with_a_hand_outside_pct": 2.4
+ }
+}
