@@ -1,11 +1,16 @@
-"""python demo_moments.py: five short videos, each showing the system recognise one of the 5 moments, and a page that plays them.
+"""python demo_moments.py: five short videos, each showing the system recognise one of the 5 moments, a sixth in which the hand
+rub is missed, and a page that plays them. "python demo_moments.py missed" makes only the sixth and leaves the rest alone.
+"python demo_moments.py story" makes the clips without any writing in them for hand-rub-technique/showcase, and their times.
 
 Nothing shown is placed or timed by hand. The recogniser runs on the 12 practice scenes; this script only chooses which of
 its correct reports to show, and the page says how often it is wrong. Run it again whenever the recogniser has changed.
 The films are (c) Hand Hygiene Australia, for local testing only: never publish anything in data/demo.
 """
 import os
+import pickle
+import re
 import shutil
+import sys
 from bisect import bisect_right
 from functools import lru_cache
 
@@ -53,7 +58,7 @@ def watch(scene, method):
         def update(self, t, people):
             events = super().update(t, people)
             rows.append({"film": times[t], "t": t, "zones": self.zones, "events": events, "staff": {
-                p["id"]: {"kp": np.array(p["kp"]), "doing": p.get("doing"), "touch": touched(p, self.zones)}
+                p["id"]: {"kp": np.array(p["kp"]), "doing": p.get("doing"), "touch": touched(p, self.zones), "rubbing": p.get("rubbing"), "raw": p.get("raw")}
                 for p in people if self.tracks[p["id"]].staff}})
             return events
 
@@ -102,6 +107,34 @@ def pick(moment):
             return min(options, key=lambda o: o[0])[1]
 
 
+MISSED, MISSED_FROM = ("024", 11), 7         # the only missed rub it flags rightly, and the film second to start at
+
+
+def missed():
+    """(example, flags raised on the practice scenes, how many of them are right). The weights never saw the scene they judge."""
+    import sanitised as rubs
+    rubs.EXAMPLES = {s: rubs.examples(s) for s in rubs.SCENES}
+    rubs.LEFT_OUT = {s: rubs.fit([q for q in rubs.SCENES if q != s]) for s in rubs.SCENES}
+    flags = []
+    for s in rubs.SCENES:
+        rubs.watch(s)
+        found, real = rubs.recognised(s), rubs.ACTIVITIES[s]
+        truly = {i for j, i in rubs.paired(found, real).items() if (s, real[j][1]) in rubs.MISSED}
+        flags += [(s, at, i in truly) for i, (_, at, o) in enumerate(found) if o and o["result"] == "missed"]
+    scene, near = MISSED
+    assert any(s == scene and abs(at - near) <= 3 and right for s, at, right in flags), "the system no longer flags this one"
+    rows, said = watch.__wrapped__(scene, MAIN)                 # not the saved run: that one may not know the rubs
+    (_, at, zone), event = min(said, key=lambda x: abs(x[0][1] - near))
+    flag, why = next((r["film"], e["detail"]) for r in rows if r["film"] > at for e in r["events"]
+                     if (e["result"], e["track"], e["moment"]) == ("missed", event["track"], event["moment"]))
+    assert not any(p["rubbing"] for r in rows if at <= r["film"] <= flag for p in r["staff"].values())
+    last = min([flag + AFTER, *(f[1] - .2 for f, _ in said if f[1] > flag)])            # the next report is a wrong one
+    bands = [(at, f"After touching surroundings, at {zone}", f"Moment {event['moment']} identified. Hand rub due", AMBER, INK, INK),
+             (flag, why, f"Moment {event['moment']} missed: no hand rub", RED, WHITE, "#fbeae8")]
+    return {"scene": scene, "at": at, "flag": flag, "why": why, "span": (MISSED_FROM, last), "rows": rows, "event": event, "others": [],
+            "bands": bands, "name": "missed"}, len(flags), sum(f[-1] for f in flags)
+
+
 def check():
     """The rules that choose and time an example, on made-up numbers."""
     one, two = [], []
@@ -118,8 +151,10 @@ def check():
 
 W, H, PW, PH, BAND = 1280, 720, 960, 540, 116         # the video, the ward picture inside it, the band under the picture
 INK, MUTED, GROUND, PANEL_BACK, ACCENT, SOFT = "#12232e", "#4c5f6b", "#e6ecef", "#fbfcfc", "#0a5a86", "#b9c8d0"
-BLUE, AMBER, WHITE, DARK = "#7cc9ff", "#ffc04d", "#ffffff", "#0c171e"          # colours and bones as on the dashboard
+BLUE, AMBER, RED, WHITE, DARK = "#7cc9ff", "#ffc04d", "#b3261e", "#ffffff", "#0c171e"      # colours and bones as on the dashboard
 BONES = [(5, 6), (5, 7), (7, 9), (6, 8), (8, 10), (5, 11), (6, 12), (11, 12), (11, 13), (13, 15), (12, 14), (14, 16)]
+MOVING = "Camera moving"
+RED_LIGHT = "#ff4d3d"                         # on a dark picture
 CREDIT = "Training film (c) Hand Hygiene Australia. Local testing only, not for publication."
 
 
@@ -150,8 +185,9 @@ def arrow(number, height, back, fore, up=False):
 
 
 @lru_cache(None)
-def side(moment, hands, others):
-    """Right of the picture: what this moment is, what the hands are doing, and anything else the system reported."""
+def side(moment, hands, others, rub=""):
+    """Right of the picture: what this moment is, what the hands are doing, if a rub is due whether it was seen, and anything
+    else the system reported."""
     image = Image.new("RGB", (W - PW, PH), PANEL_BACK)
     draw, x = ImageDraw.Draw(image), 20
     draw.rectangle((0, 0, W, 46), fill=INK)
@@ -163,7 +199,11 @@ def side(moment, hands, others):
     draw.text((x, 204), NAMES[moment][1], font=font(20, 400), fill=MUTED, spacing=5)
     draw.rectangle((x, 286, W - PW - x, 384), fill=INK)
     draw.text((x + 14, 300), "Hands, as the system sees them", font=font(17, 500), fill=SOFT)
-    draw.text((x + 14, 330), hands, font=font(27, 700), fill=WHITE if hands in ("Free", "Not in view") else BLUE)
+    draw.text((x + 14, 330), hands, font=font(27, 700), fill=WHITE if hands in ("Free", "Not in view", MOVING) else BLUE)
+    if rub:
+        draw.rectangle((x, 396, W - PW - x, 494), fill=INK)
+        draw.text((x + 14, 410), "Hand rub", font=font(17, 500), fill=SOFT)
+        draw.text((x + 14, 440), rub, font=font(27, 700), fill=WHITE)
     if others:
         draw.text((x, 408), "Also reported", font=font(18, 500), fill=MUTED)
     for i, (n, zone) in enumerate(others):
@@ -174,17 +214,18 @@ def side(moment, hands, others):
 
 
 @lru_cache(None)
-def band(moment, note):
+def band(moment, note, title="", back=ACCENT, fore=WHITE, soft="#d9e8f0"):
     """Under the picture: watching, then what was identified. `note` is empty until then."""
     image = Image.new("RGB", (W, H - PH), GROUND)
     draw = ImageDraw.Draw(image)
     if note:
-        draw.rectangle((0, 0, W, BAND), fill=ACCENT)
-    mark = arrow(moment, 64, WHITE, ACCENT) if note else arrow(moment, 64, "#a9b8c0", GROUND)
+        draw.rectangle((0, 0, W, BAND), fill=back)
+    mark = arrow(moment, 64, fore, back) if note else arrow(moment, 64, "#a9b8c0", GROUND)
     image.paste(mark, (24, (BAND - 64) // 2), mark)
     if note:
-        draw.text((130, 14), f"Moment {moment} identified: " + NAMES[moment][0].replace("\n", " ").lower(), font=font(41, 750), fill=WHITE)
-        draw.text((130, 70), note, font=font(23, 450), fill="#d9e8f0")
+        title = title or f"Moment {moment} identified: " + NAMES[moment][0].replace("\n", " ").lower()
+        draw.text((130, 14), title, font=font(41, 750), fill=fore)
+        draw.text((130, 70), note, font=font(23, 450), fill=soft)
     else:
         draw.text((130, BAND / 2), f"Watching for moment {moment}", font=font(34, 600), fill=MUTED, anchor="lm")
     draw.text((24, BAND + 10), CREDIT + " Faces blurred.", font=font(17, 450), fill=MUTED)
@@ -218,12 +259,16 @@ def hands_now(person, zones, special):
 
 
 def faces(pictures, t):
-    """Everyone found within 2 s of this picture, each where found nearest to it, so a missed detection cannot show a face."""
-    near = {}
-    for row in sorted(pictures, key=lambda r: -abs(r["film"] - t)):
-        if abs(row["film"] - t) <= 2:
+    """Everyone found within 2 s of this picture, each where found nearest to it, so a missed detection cannot show a face.
+    Each with their widest shoulders from those seconds: the blur is sized by them, and they look narrow from the side."""
+    near, wide = {}, {}
+    for row in sorted(pictures, key=lambda r: -abs(r["t"] - t)):
+        if abs(row["t"] - t) <= 2:
             near.update((p["id"], p) for p in row["people"])
-    return list(near.values())
+        if abs(row["t"] - t) <= 5:
+            for p in row["people"]:
+                wide[p["id"]] = max(wide.get(p["id"], p["kp"][5:7]), p["kp"][5:7], key=lambda k: np.hypot(k[0][0] - k[1][0], k[0][1] - k[1][1]))
+    return [{"kp": [*p["kp"][:5], *wide[i]]} for i, p in near.items()]
 
 
 def outline(picture, points, colour, width, dashed):
@@ -235,37 +280,42 @@ def outline(picture, points, colour, width, dashed):
                      (int(xa + b * (xb - xa)), int(ya + b * (yb - ya))), colour, width, cv2.LINE_AA)
 
 
-def scene_picture(frame, zones, lit, kp):
-    """The ward picture with zones lightly drawn, the touched one lit, and the skeleton of the person being watched."""
-    picture = cv2.resize(frame, (PW, PH), interpolation=cv2.INTER_AREA)
+def scene_picture(frame, zones, lit, kp, big=1, alarm=None):
+    """The ward picture with zones lightly drawn, the touched one lit, and the skeleton of the person being watched.
+    big: how much larger than in the page's videos. alarm: one colour for the person and the touched zone."""
+    wide, w = round(PW * big), lambda width: max(1, round(width * big))
+    picture = cv2.resize(frame, (wide, round(PH * big)), interpolation=cv2.INTER_AREA if big == 1 else cv2.INTER_CUBIC)
     light = picture.copy()
     for z in zones:
-        points, colour = np.int32(np.array(z["poly"]) * PW), bgr(BLUE if z["type"] in ("bed", "surroundings") else AMBER)
+        points, colour = np.int32(np.array(z["poly"]) * wide), bgr(alarm if alarm and z["name"] == lit else BLUE if z["type"] in ("bed", "surroundings") else AMBER)
         if z["name"] == lit:
             cv2.fillPoly(light, [points], colour)
-        outline(picture, points, colour, 4 if z["name"] == lit else 2, z["type"] != "bed")
+        outline(picture, points, colour, w(4 if z["name"] == lit else 2), z["type"] != "bed")
     picture = cv2.addWeighted(light, .25, picture, .75, 0)
     if kp is not None:
-        at = [(int(x * PW), int(y * PW)) if c >= .5 else None for x, y, c in kp]
-        for colour, extra in ((DARK, 4), (BLUE if lit else WHITE, 0)):        # dark edge: white lines on a white uniform
+        at = [(int(x * wide), int(y * wide)) if c >= .5 else None for x, y, c in kp]
+        for colour, extra in ((DARK, 4), (alarm or (BLUE if lit else WHITE), 0)):        # dark edge: white lines on a white uniform
             for a, b in BONES:
                 if at[a] and at[b]:
-                    cv2.line(picture, at[a], at[b], bgr(colour), 3 + extra, cv2.LINE_AA)
+                    cv2.line(picture, at[a], at[b], bgr(colour), w(3 + extra), cv2.LINE_AA)
             for hand in (at[9], at[10]):
                 if hand:
-                    cv2.circle(picture, hand, 7 + extra // 2, bgr(colour), -1, cv2.LINE_AA)
+                    cv2.circle(picture, hand, w(7 + extra // 2), bgr(colour), -1, cv2.LINE_AA)
     return Image.fromarray(cv2.cvtColor(picture, cv2.COLOR_BGR2RGB))
 
 
 def render(moment, example):
     """Writes the video and reads it back. A half-written file never replaces a good one."""
     rows, (first, last), at, who = example["rows"], example["span"], example["at"], example["event"]["track"]
+    bands, name = example.get("bands") or [(at, example["note"])], example.get("name", f"moment{moment}")
+    here = next(r["zones"] for r in rows if r["film"] >= at - .01)          # the marker fits only this camera position
     films, special = [r["film"] for r in rows], {2: "tray", 3: "fluid"}.get(moment)
     touches = [r["staff"][who]["touch"] for r in rows if r["film"] <= at and r["staff"].get(who, {}).get("touch")]
     kinds = {z["name"]: z["type"] for r in rows for z in r["zones"]}
     place = min(touches[-1].items(), key=lambda p: kinds[p[0]] != (special or "bed"))[1]       # where the hand was at that instant
-    pictures = [r for r in film.replay(example["scene"]) if first <= r["film"] <= last]
-    video, draft, n = cv2.VideoCapture(str(FILMS / f"{example['scene']}.mp4")), CACHE / f"demo_moment{moment}.mp4", 0
+    # the tracker's own pictures, not the replay: that leaves out the moments when the camera moves
+    pictures = [r for r in pickle.loads((DATA / "activity" / f"{example['scene']}.pkl").read_bytes()) if first <= r["t"] <= last]
+    video, draft, n = cv2.VideoCapture(str(FILMS / f"{example['scene']}.mp4")), CACHE / f"demo_{name}.mp4", 0
     fps = video.get(cv2.CAP_PROP_FPS)
     out, written = cv2.VideoWriter(str(draft), cv2.VideoWriter_fourcc(*"avc1"), fps, (W, H)), 0
     while n / fps <= last and video.grab():
@@ -276,11 +326,13 @@ def render(moment, example):
         row, after = rows[i], rows[min(i + 1, len(rows) - 1)]
         person, then = row["staff"].get(who), after["staff"].get(who)
         hands, lit = hands_now(person, row["zones"], special)
+        if moving := after["zones"] is not row["zones"] and t > row["film"] + .05:
+            person, hands, lit = None, MOVING, None             # the zones fit neither the old nor the new picture
         kp = person and person["kp"]
         if person and then and 0 < after["film"] - row["film"] < .5:            # the system looks 10 times a second: glide in between
             part = min(1, max(0, (t - row["film"]) / (after["film"] - row["film"])))
             kp = (1 - part) * kp + part * then["kp"]
-        zones = [z for z in row["zones"] if z["type"] in ("bed", "surroundings", special)]
+        zones = [z for z in row["zones"] if not moving and z["type"] in ("bed", "surroundings", special)]
         canvas = Image.new("RGB", (W, H))
         picture = scene_picture(blur_faces(video.retrieve()[1][Y1:Y2, X1:X2], faces(pictures, t)), zones, lit, kp)
         for z in zones:
@@ -288,23 +340,135 @@ def render(moment, example):
             x, y = min(z["poly"], key=lambda p: p[1]) if z["type"] == "bed" else (min(p[0] for p in z["poly"]), max(p[1] for p in z["poly"]))
             y = y * PW - (27 if z["type"] == "bed" else 0)              # beds above, the rest below: the marker comes in between
             picture.paste(label, (int(min(max(4, x * PW), PW - label.width - 4)), int(min(max(4, y), PH - 31))), label)
-        if t >= at - .01:
+        if t >= at - .01 and row["zones"] is here and not moving:
             pin = arrow(moment, 78, ACCENT, WHITE, up=True)
             picture.paste(pin, (int(place[0] * PW - pin.width / 2), int(place[1] * PW)), pin)
         canvas.paste(picture, (0, 0))
-        canvas.paste(side(moment, hands, tuple((m, z) for m, when, z in example["others"] if t >= when - .01)), (PW, 0))
-        canvas.paste(band(moment, example["note"] if t >= at - .01 else ""), (0, PH))
+        rub = "Not seen" if name == "missed" and t >= at - .01 else ""
+        canvas.paste(side(moment, hands, tuple((m, z) for m, when, z in example["others"] if t >= when - .01), rub), (PW, 0))
+        canvas.paste(band(moment, *next((b for when, *b in reversed(bands) if t >= when - .01), [""])), (0, PH))
         out.write(cv2.cvtColor(np.asarray(canvas), cv2.COLOR_RGB2BGR))
         written += 1
-    hold = max(0, int(fps * max(SHORTEST - (last - first), PANEL - (last - at))))
+    hold = max(0, int(fps * max(SHORTEST - (last - first), PANEL - (last - bands[-1][0]))))
     for _ in range(hold):
         out.write(cv2.cvtColor(np.asarray(canvas), cv2.COLOR_RGB2BGR))
     out.release()
     made = cv2.VideoCapture(str(draft))
     assert sum(1 for _ in iter(made.grab, False)) == written + hold > 0, f"{draft} is not complete"
     made.release()
-    os.replace(draft, OUT / f"moment{moment}.mp4")
+    os.replace(draft, OUT / f"{name}.mp4")
     return (written + hold) / fps
+
+
+# ---- the same clips without any writing, for the presentation ----
+
+STORY = HERE / "hand-rub-technique" / "showcase"
+
+
+def pauses(video, fps, first, last):
+    """[(from, to)] film seconds where the film stands still to show its own symbols. These parts are left out."""
+    out, start, before, n = [], None, None, int(first * fps)
+    video.set(cv2.CAP_PROP_POS_FRAMES, n)
+    while n / fps <= last and video.grab():
+        small = cv2.resize(video.retrieve()[1][Y1:Y2, X1:X2], (288, 162), interpolation=cv2.INTER_AREA).astype(int)
+        still = before is not None and (np.abs(small - before).max(2) > 12).mean() < .0015
+        if still and start is None:
+            start = n / fps
+        if not still and start is not None:
+            if n / fps - start > .4:
+                out.append((start, n / fps))
+            start = None
+        before, n = small, n + 1
+    out += [(start, last + 1)] if start is not None and last - start > .4 else []
+    return [(a - .35, b + .35) for a, b in out]                 # its symbols come just before and go just after
+
+
+def clean(example, path):
+    """The same clip with the same drawing, but no panel, marker or names, and without the film's own pauses.
+    Returns a function: film second -> clip second."""
+    rows, (first, last), who, scene = example["rows"], example["span"], example["event"]["track"], example["scene"]
+    raw_rows = [r for r in pickle.loads((DATA / "activity" / f"{scene}.pkl").read_bytes()) if first - 1 <= r["t"] <= last + 1]
+    track, raw, special = {}, None, {2: "tray", 3: "fluid"}.get(example["event"]["moment"])
+    mine = {round(r["film"], 2): r["staff"][who] for r in rows if who in r["staff"]}
+    for r in raw_rows:                              # where the replay has a gap, the tracker's own number goes on
+        p = mine.get(round(r["t"], 2))
+        raw = p["raw"] if p else raw
+        kp = p["kp"] if p else next((np.array(q["kp"]) for q in r["people"] if q["id"] == raw), None)
+        if kp is not None:
+            track[r["t"]] = kp
+    times, films = sorted(track), [r["film"] for r in rows]
+    video = cv2.VideoCapture(str(FILMS / f"{scene}.mp4"))
+    fps = video.get(cv2.CAP_PROP_FPS)
+    skip, n, frames, where = pauses(video, fps, first, last), int(np.ceil(first * fps)), 0, []
+    video.set(cv2.CAP_PROP_POS_FRAMES, n)
+    draft = CACHE / f"story_{path.name}"
+    out = cv2.VideoWriter(str(draft), cv2.VideoWriter_fourcc(*"avc1"), fps, (W, H))
+    while n / fps <= last and video.grab():
+        t, n = n / fps, n + 1
+        where.append((t, frames / fps))
+        if any(a <= t < b for a, b in skip):
+            continue
+        i = max(0, bisect_right(films, t + .01) - 1)
+        row, after = rows[i], rows[min(i + 1, len(rows) - 1)]
+        moving = after["zones"] is not row["zones"] and t > row["film"] + .05
+        zones = [] if moving else [z for z in row["zones"] if z["type"] in ("bed", "surroundings", special)]
+        lit = hands_now(row["staff"].get(who), zones, special)[1]
+        j, kp = bisect_right(times, t + .001) - 1, None
+        if j >= 0 and t - times[j] < .5:
+            kp = track[times[j]]
+            if j + 1 < len(times) and times[j + 1] - times[j] < .5:
+                part = (t - times[j]) / (times[j + 1] - times[j])
+                kp = (1 - part) * kp + part * track[times[j + 1]]
+        frame = blur_faces(video.retrieve()[1][Y1:Y2, X1:X2], faces(raw_rows, t))
+        picture = scene_picture(frame, zones, lit, kp, W / PW, RED_LIGHT if t >= example.get("flag", last + 1) else None)
+        out.write(cv2.cvtColor(np.asarray(picture), cv2.COLOR_RGB2BGR))
+        frames += 1
+    out.release()
+    made = cv2.VideoCapture(str(draft))
+    assert sum(1 for _ in iter(made.grab, False)) == frames > 0, f"{draft} is not complete"
+    made.release()
+    shutil.move(draft, path)
+    return lambda film_second: round(float(np.interp(film_second, *zip(*where))), 2)
+
+
+def story():
+    """The clean clips, and data/moments.js: their times and verdicts in clip seconds, and everything the system logged on the
+    12 practice scenes. All of it is the system's own output."""
+    import json
+    examples, out = {m: pick(m) for m in NAMES}, []             # first: these runs do not know the rubs, as in the page's videos
+    example, flags, right = missed()
+    import sanitised as rubs
+    (STORY / "videos").mkdir(exist_ok=True)
+    log, found, minutes = [], {}, 0
+    for s in rubs.SCENES:
+        rows = film.settle_all(s)
+        at = lambda t: round(film.film_time(t, rows), 1)
+        found[s] = [(who, at(a), at(b)) for who, a, b in rubs.watch(s)]
+        log += [{"scene": s, "t": a, "what": "rub", "seconds": round(b - a)} for _, a, b in found[s]]
+        seen, real = rubs.recognised(s), rubs.ACTIVITIES[s]
+        truly = {i for j, i in rubs.paired(seen, real).items() if (s, real[j][1]) in rubs.MISSED}
+        log += [{"scene": s, "t": round(t, 1), "what": rubs.OUTCOMES[o["result"]], "moment": m, "bed": o["zone"], "why": o["detail"],
+                 **({"right": i in truly} if o["result"] == "missed" else {})} for i, (m, t, o) in enumerate(seen) if o]
+        minutes += (rows[-1]["t"] - rows[0]["t"]) / 60
+    for m, e in examples.items():
+        who, scene = e["event"]["track"], e["scene"]
+        when, why = next((r["film"], x["detail"]) for r in watch.__wrapped__(scene, MAIN)[0] if r["film"] >= e["at"] for x in r["events"]
+                         if x["result"] == "compliant" and x["track"] == who)
+        rub = max(a for p, a, b in found[scene] if p == who and a <= when and any(a <= y and b >= x for x, y, *_ in rubs.RUBS[scene]))
+        if m == 5:
+            e["span"] = max(e["span"][0], 5.8), e["span"][1]        # until then the film writes a name in the corner
+        place = clean(e, STORY / "videos" / f"clean{m}.mp4")
+        out.append({"n": m, "file": f"videos/clean{m}.mp4", "scene": scene, "at": place(e["at"]), "rub": place(rub),
+                    "judged": place(when), "gap": round(abs(rub - e["at"])), "before": rub < e["span"][0]})
+        print(out[-1], e["span"], why)
+    place = clean(example, STORY / "videos" / "clean_missed.mp4")
+    lost = {"n": example["event"]["moment"], "file": "videos/clean_missed.mp4", "scene": example["scene"], "zone": example["event"]["zone"],
+            "at": place(example["at"]), "judged": place(example["flag"]), "why": example["why"], "flags": flags, "right": right}
+    print(lost)
+    k, n, wrong, _ = ev.f1(ev.evaluate(film.SPLIT["practice"], method=MAIN))
+    (STORY / "data" / "moments.js").write_text("// written by demo_moments.py story\nwindow.CLIPS = " + json.dumps(
+        {"moments": out, "missed": lost, "score": {"found": k, "real": n, "wrong": wrong}, "scenes": len(rubs.SCENES),
+         "minutes": round(minutes, 1), "log": log}, indent=1) + ";\n", encoding="utf-8", newline="\n")
 
 
 # ---- the page ----
@@ -379,8 +543,36 @@ def page(examples, score):
     return text
 
 
+def add_missed():
+    """Makes the sixth video and puts its card on the page, which may have been edited by hand: nothing else there changes."""
+    example, flags, right = missed()
+    length, moment, waits = render(example["event"]["moment"], example), example["event"]["moment"], Memory().wait + Steady().lag
+    card = f"""<article id="missed">
+<h2><span class="arrow">{moment}</span>When the hand rub is missed</h2>
+<p>Staff leave {example["event"]["zone"]} without rubbing their hands. The system raises a flag.</p>
+<video controls muted preload="metadata" src="missed.mp4" aria-label="Moment {moment}, hand rub missed"></video>
+<p class="muted">Practice scene {example["scene"]}, a staged training film. Moment {moment} recognised at second {example["at"]:.1f}, flag at second
+{example["flag"]:.1f}: &ldquo;{example["why"]}&rdquo; Live, the flag would come about {waits:.0f} seconds later, plus computing time. The film&rsquo;s own
+auditors marked the same miss. The red cross and the pause before our flag are the film&rsquo;s, not ours.<br>
+<b>One correct example. On {len(film.SPLIT["practice"])} practice scenes the system raised {flags} flags and {right} {"was" if right == 1 else "were"} right.</b></p>
+</article>
+"""
+    path = OUT / "index.html"
+    text = re.sub(r'<article id="missed">.*?</article>\n', "", path.read_text(encoding="utf-8"), flags=re.S)
+    assert text.count("<section>") == 1, "the page has no place for the card"
+    path.write_text(text.replace("<section>", card + "<section>"), encoding="utf-8")
+    print(f"Missed rub: scene {example['scene']}, moment at {example['at']:.1f}, flag at {example['flag']:.1f} ({example['why']}). "
+          f"Film {example['span'][0]:.1f} to {example['span'][1]:.1f}, video {length:.0f} s. Flags {flags}, right {right}")
+
+
 if __name__ == "__main__":
     check()
+    if sys.argv[1:] == ["missed"]:
+        add_missed()
+        sys.exit()
+    if sys.argv[1:] == ["story"]:
+        story()
+        sys.exit()
     from scenes_practice import ACTIVITIES
     OUT.mkdir(exist_ok=True)
     examples, waits = {m: pick(m) for m in NAMES}, Memory().wait + Steady().lag
@@ -401,4 +593,5 @@ if __name__ == "__main__":
     found, real, wrong, _ = ev.f1(ev.evaluate(film.SPLIT["practice"], method=MAIN))
     print(page(examples, {"scenes": len(film.SPLIT["practice"]), "found": found, "real": real, "wrong": wrong,
                           "late": sum(late) / max(1, len(late))}))
+    add_missed()
     print(f"Open {OUT / 'index.html'}")
