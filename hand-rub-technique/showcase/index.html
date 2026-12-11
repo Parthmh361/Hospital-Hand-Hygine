@@ -40,6 +40,7 @@ nav .group { display:flex; gap:6px }
 nav .ctl { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; color:var(--green) }
 nav .ctl:hover { background:var(--mint) }
 nav .ctl svg { width:24px; height:24px }
+.still * { transition:none !important }
 /* drawn rooms: people are built by figure(), moved by walk(), posed by a class */
 .room { position:absolute; inset:0; width:100%; height:100%; display:block }
 svg text { font-family:inherit; fill:var(--ink) }
@@ -163,12 +164,9 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 .found b { display:block; font-size:36px; line-height:1.15; margin-bottom:6px }
 .again { margin-top:20px; color:var(--ok); font-weight:700 }
 .again:hover { text-decoration:underline }
-/* live test, in the shape of a phone */
-#s-live .stand { position:absolute; left:0; top:0; bottom:0; width:640px; background:var(--green) }
-#s-live .film { left:101px; top:32px; width:437px; height:776px; border-radius:14px; overflow:hidden }
-.told { position:absolute; left:728px; right:72px; top:190px }
-.told h2 { font-size:60px; margin-bottom:36px }
-.told li { padding:24px 0; border-top:1px solid var(--line); font-size:32px; line-height:1.3 }
+/* live test: each video in its own shape */
+.pair { position:absolute; left:0; right:0; top:120px; height:692px; display:flex; justify-content:center; gap:150px }
+.pair video { display:block; height:100%; width:auto; border-radius:14px }
 /* usp */
 .usp { position:absolute; left:72px; right:72px; top:128px; font-size:30px; color:var(--soft) }
 .versus { position:absolute; left:72px; top:212px; width:1456px; border-collapse:collapse; table-layout:fixed; font-size:26px }
@@ -281,9 +279,9 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
   <div class="beside" style="width:568px"><h3></h3><ol class="steps"></ol><div class="verdict bad"><b></b><span></span></div></div>
 </section>
 
-<section class="scene" id="s-live" data-chapter="Wash station">
-  <div class="stand"></div><div class="film"><video playsinline muted preload="auto"></video><div class="none">videos/live_test.mp4 is missing</div></div>
-  <div class="told"><h2>Live test on a phone</h2><ul><li>Runs in the phone's browser</li><li>Names the step while it happens</li><li>Ticks off each step and shows what comes next</li><li>Warns when a movement is not one of the steps</li></ul></div>
+<section class="scene dark" id="s-live" data-chapter="Wash station">
+  <div class="head"><h2>Live test on a phone</h2></div>
+  <div class="pair"><video playsinline muted preload="auto" src="videos/test1.mp4"></video><video playsinline muted preload="auto" src="videos/test2.mp4" data-stop="41"></video></div>
 </section>
 
 <section class="scene" id="s-accuracy" data-chapter="Wash station" data-hold="15">
@@ -431,19 +429,37 @@ $("r-alert").innerHTML = room(0, 1300) + bed(180, "Bed 1", "a3", ...ONE) + reade
 for (const [id, kind] of [["t-dr", "doctor"], ["o-dr", "doctor"], ["p-dr", "doctor"], ["p-nu", "nurse"], ["w-dr", "doctor"], ["a-dr", "doctor"], ["a-ad", "admin"]]) $(id).innerHTML = `<g class="flip">${figure(kind)}</g>`;
 
 /* ---------- moving the people ---------- */
-let acts = [];
-const later = (ms, f) => acts.push(setTimeout(f, ms * PACE));
+let acts = [], film = null, skipTime = null;                    // steps still to come; how to finish the video that plays; the clock while skipping
+function later(ms, f, kind = "") {                              // kind: "next" moves to the next scene, "tidy" is not worth waiting for
+  const a = { at: (skipTime ?? performance.now()) + ms * PACE, f, kind };
+  a.timer = setTimeout(() => { drop(a); f(); }, ms * PACE); acts.push(a);
+}
+function drop(a) { clearTimeout(a.timer); acts = acts.filter(x => x !== a); }
+function stop() { acts.forEach(drop); film = null; }
+function skip() {                                               // as in PowerPoint: jumps to the end of what is moving. False if nothing moves
+  const moving = () => film || acts.some(a => !a.kind);
+  if (!moving()) return false;
+  $("stage").classList.add("still"); skipTime = performance.now();
+  while (moving()) {
+    if (film) { const finish = film; film = null; finish(); continue; }
+    const a = acts.filter(x => x.kind !== "next").sort((p, q) => p.at - q.at)[0];
+    drop(a); skipTime = a.at; a.f();
+  }
+  skipTime = null; acts.filter(a => a.kind === "next").forEach(drop); onward(4);
+  void $("stage").offsetWidth; setTimeout(() => $("stage").classList.remove("still"), 60);
+  return true;
+}
 const act = list => list.forEach(([ms, f]) => later(ms, f));
 const on = (id, yes) => $(id).classList.toggle("on", yes);
 function stand(id, x, y, opacity = 1) { const g = $(id); g.at = x; g.style.transition = "none"; g.setAttribute("class", "who"); g.style.transform = `translate(${x}px,${y}px)`; g.style.opacity = opacity; void g.getBoundingClientRect(); g.style.transition = ""; }
 function pose(id, name) { const g = $(id); g.classList.remove("walk", "wash", "reach"); if (name) g.classList.add(name); }
 function walk(id, x, y, ms) { const g = $(id); pose(id, "walk"); g.classList.toggle("left", x < g.at); g.at = x; g.style.opacity = 1; g.style.transitionDuration = `${ms * PACE}ms, .5s`; g.style.transform = `translate(${x}px,${y}px)`; later(ms, () => pose(id)); }
-function ping(id) { $(id).classList.add("ping"); later(2600, () => $(id).classList.remove("ping")); }
+function ping(id) { $(id).classList.add("ping"); later(2600, () => $(id).classList.remove("ping"), "tidy"); }
 function badge(id, who) { const b = $(id); on(id, !!who); if (!who) return; b.querySelector(".pic").innerHTML = `<svg viewBox="-62 -250 124 76" preserveAspectRatio="xMidYMax slice">${figure(who)}</svg>`; b.querySelector("b").textContent = STAFF[who].name; b.querySelector("span").textContent = STAFF[who].role; }
 function state(id, cls, title, text) { $(id).className = "state " + cls; $(id).innerHTML = `<b>${esc(title)}</b>${esc(text)}`; }
 let quiet = false, ear = null;
 function beep() {
-  if (quiet) return;
+  if (quiet || skipTime !== null) return;
   try {
     ear = ear || new AudioContext();
     for (const k of [0, .22]) { const o = ear.createOscillator(), g = ear.createGain(), t = ear.currentTime + k; o.frequency.value = 1760; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + .14); o.connect(g).connect(ear.destination); o.start(t); o.stop(t + .15); }
@@ -470,7 +486,14 @@ const SCENES = {
       [12100, () => read("nurse")], [13700, () => wash("p-nu")]]);
   },
   "s-accuracy"() { document.querySelectorAll("#scores i").forEach(b => { b.style.width = 0; later(250, () => b.style.width = b.dataset.w + "%"); }); },
-  "s-live"() { run($("s-live"), "videos/live_test.mp4", [], () => onward(3)); },
+  "s-live"() {
+    let left = 2;
+    for (const v of document.querySelectorAll(".pair video")) {
+      const done = () => { v.onended = v.ontimeupdate = null; v.pause(); if (!--left) onward(3); };
+      v.currentTime = 0; v.onended = done; v.play().catch(() => {});
+      v.ontimeupdate = () => { if (v.currentTime >= (v.dataset.stop || 1e9)) done(); };       // data-stop: the second to stop at
+    }
+  },
   "s-ward"() {
     const area = (n, c) => ["a1", "a2"].forEach((a, i) => $(a).setAttribute("class", "area " + (i + 1 === n ? c : "")));
     badge("id2", "doctor"); area(0); on("gel", false); stand("w-dr", -30, 486); state("st2", "", "On the way", "Hands washed at the wash station");
@@ -514,14 +537,16 @@ function rub(s) {
 function run(s, file, events, end, tick = () => {}, speed = 1) {       // plays a video and runs each event once, at its second
   const v = s.querySelector("video"), todo = [...events].sort((a, b) => a[0] - b[0]);
   s.querySelector(".film").classList.remove("lost");
-  v.onerror = () => { s.querySelector(".film").classList.add("lost"); todo.forEach(([, f], k) => later(600 + k * 1500, f)); later(600 + todo.length * 1500, end); };
+  v.onerror = () => { film = null; s.querySelector(".film").classList.add("lost"); todo.forEach(([, f], k) => later(600 + k * 1500, f)); later(600 + todo.length * 1500, end); };
   v.ontimeupdate = () => { tick(); while (todo.length && v.currentTime >= todo[0][0]) todo.shift()[1](); };
-  v.onended = () => { while (todo.length) todo.shift()[1](); end(); };
+  const close = () => { film = null; while (todo.length) todo.shift()[1](); end(); };
+  v.onended = close;
+  film = () => { v.onended = v.ontimeupdate = null; v.pause(); v.currentTime = v.duration || 1e9; close(); };
   v.src = file; v.playbackRate = v.defaultPlaybackRate = speed; v.play().catch(() => {});
 }
 const MOMENTS = ["Before touching a patient", "Before a clean procedure", "After body fluid risk", "After touching a patient", "After touching surroundings"];
 $("moments").innerHTML = MOMENTS.map((m, i) => `<li><button data-i="${i}"><span class="num">${i + 1}</span><span>${m}</span>${TICK}<span class="now"></span></button></li>`).join("");
-$("moments").onclick = e => { const b = e.target.closest("button"); if (b) { acts.forEach(clearTimeout); acts = []; moment(+b.dataset.i); } };
+$("moments").onclick = e => { const b = e.target.closest("button"); if (b) { stop(); moment(+b.dataset.i); } };
 function moment(i) {
   const c = CLIPS.moments[i], items = [...$("moments").children], li = items[i], now = li.querySelector(".now"), before = i < 2;
   const say = (t, cls = "") => { now.textContent = t; now.className = "now " + cls; };
@@ -560,10 +585,10 @@ const scenes = [...document.querySelectorAll(".scene")], chapters = [...new Set(
 let cur = 0, playing = false;
 $("chapters").innerHTML = chapters.map(c => `<li><button>${c}</button></li>`).join("");
 [...$("chapters").children].forEach((li, i) => li.firstChild.onclick = () => show(scenes.findIndex(s => s.dataset.chapter === chapters[i])));
-function onward(seconds) { if (playing && cur < scenes.length - 1) later(seconds * 1000, () => show(cur + 1)); }
+function onward(seconds) { if (playing && cur < scenes.length - 1) later(seconds * 1000, () => playing && show(cur + 1), "next"); }
 function show(i) {
   cur = Math.max(0, Math.min(scenes.length - 1, i));
-  acts.forEach(clearTimeout); acts = [];
+  stop();
   document.querySelectorAll("video").forEach(v => { v.onended = v.ontimeupdate = null; v.pause(); });
   document.querySelectorAll(".ping").forEach(p => p.classList.remove("ping"));
   scenes.forEach((s, k) => s.classList.toggle("on", k === cur));
@@ -575,11 +600,12 @@ function show(i) {
 function setPlay(yes) { playing = yes; $("play").setAttribute("aria-label", yes ? "Pause the story" : "Play the whole story"); $("play").querySelector("path").setAttribute("d", yes ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4v16l13-8z"); }
 $("play").onclick = () => { setPlay(!playing); if (playing) show(cur || 1); };
 $("prev").onclick = () => show(cur - 1);
-$("next").onclick = () => show(cur + 1);
+const forward = () => skip() || show(cur + 1);
+$("next").onclick = forward;
 $("sound").onclick = () => { quiet = !quiet; $("sound").setAttribute("aria-pressed", !quiet); $("sound").querySelector(".w").style.opacity = quiet ? 0 : 1; };
 $("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 document.onkeydown = e => {
-  if (["ArrowRight", "PageDown"].includes(e.key)) show(cur + 1);
+  if (["ArrowRight", "PageDown"].includes(e.key)) forward();
   if (["ArrowLeft", "PageUp"].includes(e.key)) show(cur - 1);
   if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); $("play").click(); }
   if (e.key === "f") $("full").click();

@@ -4,10 +4,10 @@
 
 ## Run it
 
-1. `showcase/videos/` must hold the 9 videos (below). They are not in Git.
+1. `showcase/videos/` must hold the 10 videos (below). They are not in Git.
 2. Open `showcase/index.html` in Chrome or Edge and press Space or the play button. It plays by itself in about 3 and a half minutes.
 
-Keys: right and left arrow for the next and previous scene, Space to play or pause, F for full screen. The chapters are at the bottom.
+Keys: the right arrow first finishes a running animation, then goes to the next scene, as in PowerPoint; the left arrow goes back; Space to play or pause, F for full screen. The chapters are at the bottom.
 To show it from another laptop, copy the whole `showcase/` folder, videos included.
 
 ## The scenes
@@ -20,7 +20,7 @@ To show it from another laptop, copy the whole `showcase/` folder, videos includ
 | 6 | Solution | drawn |
 | 7 | Wash station: who is at the basin | drawn; the RFID readers are not built yet |
 | 8, 9 | Wash station: every step done, steps missed | the app's own recorded output, at three times the speed |
-| 10 | Wash station: live test on a phone | the team's own video, cropped to the phone shape, without sound |
+| 10 | Wash station: live test on a phone | two screen recordings by the team, without sound; the app had been taught this person's hands |
 | 11 | Wash station: accuracy | `runs/final/report.md`, METC test set |
 | 12 | Patient bed: who is at the bed | drawn; the RFID readers are not built yet |
 | 13 | Patient bed: the 5 moments | the system's own output on ward film |
@@ -50,7 +50,7 @@ There is no made-up data. Only the staff names are invented, and the last scene 
 | `data/rubs.js` and the two `.json` | yes | recorded app output for scenes 8 and 9, from `tools/make_showcase_data.py` |
 | `data/moments.js` | yes, with `git add -f` (`data/` is ignored) | times, verdicts and the log for scenes 13, 14 and 16 |
 | `videos/best_wash.mp4`, `not_done_properly.mp4` | no | copy them from `app/static/samples/` |
-| `videos/live_test.mp4` | no | the team's phone video |
+| `videos/test1.mp4`, `test2.mp4` | no | the team's two screen recordings |
 | `videos/clean1.mp4` to `clean5.mp4`, `clean_missed.mp4` | no | made by `python demo_moments.py story` in the repository root, which also writes `data/moments.js` |
 
 ## Change it
