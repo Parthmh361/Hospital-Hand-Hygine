@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hand Hygiene Monitor</title>
-<meta name="claude:search" content="A guided presentation of a hospital hand hygiene monitor, told in an illustrated hospital: the problem, a module at the wash basin, a module at the patient bed, the alert and the results. Plays by itself or scene by scene.">
+<meta name="claude:search" content="A guided presentation of a hospital hand hygiene monitor, told in an illustrated hospital: an introduction, the problem statement, a module at the wash basin, a module at the patient bed, the alert and the results. Plays by itself or scene by scene.">
 <style>
 /* VOICE work, shown on a projector to founders, executives and college directors
    IDEA one hospital in cross-section; the story walks through its rooms
@@ -47,8 +47,8 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 .who { transition:transform 1s linear, opacity .5s }
 .left .flip { transform:scaleX(-1) }
 .arm, .fore { transition:transform .35s }
-.walk .body { animation:bob .36s ease-in-out infinite alternate }
-.walk .leg, .walk .arm { animation:swing .72s ease-in-out infinite alternate }
+.walk .body { animation:bob .25s ease-in-out infinite alternate }
+.walk .leg, .walk .arm { animation:swing .5s ease-in-out infinite alternate }
 .walk .leg.b, .walk .arm.f { animation-direction:alternate-reverse }
 .walk .arm { --a:18deg }
 .wash .arm { transform:rotate(-30deg) }
@@ -56,7 +56,7 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 .wash .fore.f { animation:rubbing .3s ease-in-out infinite alternate }
 .reach .arm.f { transform:rotate(-52deg) }
 .reach .fore.f { transform:rotate(-14deg) }
-.leaf { transition:transform .6s ease-in-out }
+.leaf { transition:transform .4s ease-in-out }
 .open .leaf { transform:scaleX(.16) }
 .run { opacity:0; transition:opacity .3s }
 .on > .run { opacity:1 }
@@ -74,7 +74,7 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 .horn path { fill:none; stroke:var(--miss); stroke-width:5; stroke-linecap:round; opacity:0 }
 .horn .lamp { fill:#4b615b }
 .horn.beep .lamp { fill:#ff4a3d }
-.horn.beep path { animation:wave .5s ease-out 3 }
+.horn.beep path { animation:wave .45s ease-out 2 }
 @keyframes bob { to { transform:translateY(-3px) } }
 @keyframes swing { from { transform:rotate(var(--a,25deg)) } to { transform:rotate(calc(-1 * var(--a,25deg))) } }
 @keyframes rubbing { from { transform:rotate(-46deg) } to { transform:rotate(-62deg) } }
@@ -101,26 +101,25 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 #s-title .words { position:absolute; left:0; top:0; bottom:0; width:660px; background:var(--green); color:#fff; padding:196px 64px 0 72px }
 #s-title h1 { font-size:90px; line-height:.98; font-weight:700; letter-spacing:-.03em }
 #s-title p { margin-top:30px; font-size:28px; line-height:1.35; color:#d6e6e0 }
-#s-title .go { margin-top:44px; height:60px; padding:0 30px; border-radius:6px; background:#fff; color:var(--green); font-weight:700 }
-#s-title .go:hover { background:var(--mint) }
-/* problem */
-#s-problem h2 { max-width:690px }
-.facts { position:absolute; left:72px; top:206px; width:700px }
-.facts li { display:grid; grid-template-columns:262px 1fr; gap:24px; align-items:center; height:132px; border-top:1px solid #2c6a60; opacity:0; transition:opacity .7s }
-.facts li.on { opacity:1 }
-.facts b { font-size:56px; line-height:1; letter-spacing:-.03em; white-space:nowrap }
-.facts span { font-size:22px; line-height:1.35 }
-.facts .bad b { color:#ff8d80 }
-.facts .good b { color:#8be0bb }
-#crowd { position:absolute; left:870px; top:52px; width:658px; height:690px }
-#crowd g { color:#5d8f85; transition:color .5s }
-#crowd g.ill { color:#ff6a5b }
-#crowd g.safe { color:#8be0bb }
+/* introduction: the team's three opening slides */
+#s-intro .hai { position:absolute; left:72px; top:150px; font-size:38px; color:var(--soft) }
+.counts { position:absolute; left:72px; right:72px; top:350px; display:grid; grid-template-columns:repeat(3,1fr); gap:56px }
+.counts li { border-top:3px solid var(--green); padding-top:30px; font-size:34px; line-height:1.3; opacity:0; transform:translateY(18px); transition:opacity .45s, transform .45s }
+.counts li.on { opacity:1; transform:none }
+.counts b { display:block; margin-bottom:14px; font-size:86px; line-height:1; letter-spacing:-.04em; color:var(--green); white-space:nowrap }
+#s-question { display:grid; align-items:center; padding:0 72px }
+#s-question h2 { max-width:1300px; font-size:120px; line-height:1.02; letter-spacing:-.035em; color:var(--miss) }
+.photos { position:absolute; inset:96px 72px; display:grid; grid-template-columns:repeat(3,1fr); gap:24px }
+.photos img { width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .6s }
+.photos img.on { opacity:1 }
+/* problem statement */
+#s-statement h2 { font-size:36px; color:#8be0bb }
+#s-statement p { position:absolute; left:72px; top:190px; width:1400px; font-size:68px; font-weight:600; line-height:1.2; letter-spacing:-.02em; text-wrap:balance }
 .source { position:absolute; left:72px; bottom:26px }
 /* solution */
-.wire { fill:none; stroke:var(--ok); stroke-width:5; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1; transition:stroke-dashoffset 1.1s ease-in-out }
+.wire { fill:none; stroke:var(--ok); stroke-width:5; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1; transition:stroke-dashoffset .7s ease-in-out }
 .wire.on { stroke-dashoffset:0 }
-.part { opacity:0; transition:opacity .7s }
+.part { opacity:0; transition:opacity .45s }
 .part.on { opacity:1 }
 .tip { fill:none; stroke:var(--ok); stroke-width:5; stroke-linecap:round; stroke-linejoin:round }
 .mod { position:absolute; top:142px; width:432px }
@@ -164,6 +163,23 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 .found b { display:block; font-size:36px; line-height:1.15; margin-bottom:6px }
 .again { margin-top:20px; color:var(--ok); font-weight:700 }
 .again:hover { text-decoration:underline }
+/* live test, in the shape of a phone */
+#s-live .stand { position:absolute; left:0; top:0; bottom:0; width:640px; background:var(--green) }
+#s-live .film { left:101px; top:32px; width:437px; height:776px; border-radius:14px; overflow:hidden }
+.told { position:absolute; left:728px; right:72px; top:190px }
+.told h2 { font-size:60px; margin-bottom:36px }
+.told li { padding:24px 0; border-top:1px solid var(--line); font-size:32px; line-height:1.3 }
+/* usp */
+.usp { position:absolute; left:72px; right:72px; top:128px; font-size:30px; color:var(--soft) }
+.versus { position:absolute; left:72px; top:212px; width:1456px; border-collapse:collapse; table-layout:fixed; font-size:26px }
+.versus th { padding:0 24px 18px; font-size:24px; line-height:1.25; font-weight:400; color:var(--soft); vertical-align:bottom }
+.versus td { height:86px; padding:0 24px; border-top:1px solid var(--line); text-align:center; color:var(--soft) }
+.versus tr > :first-child { width:590px; padding-left:0; text-align:left; color:var(--ink) }
+.versus th:last-child, .versus td:last-child { background:var(--green); color:#fff; font-weight:700 }
+.versus th:last-child { padding-top:18px; font-size:28px }
+.versus td:last-child { border-top-color:#2c6a60 }
+.versus svg { width:38px; height:38px; vertical-align:middle }
+.versus .all td { font-weight:700; border-top:2px solid var(--ink) }
 /* accuracy */
 .big { position:absolute; left:72px; top:178px; width:600px }
 .big > b { display:block; font-size:200px; line-height:.95; letter-spacing:-.05em; color:var(--ok) }
@@ -173,7 +189,7 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 .bars h3 { font-size:24px; margin-bottom:14px }
 .bars li { display:grid; grid-template-columns:200px 1fr 46px; gap:16px; align-items:center; height:62px }
 .bars .track { height:28px; background:var(--mint) }
-.bars .track i { display:block; height:100%; width:0; background:var(--ok); transition:width 1.1s ease-out }
+.bars .track i { display:block; height:100%; width:0; background:var(--ok); transition:width .7s ease-out }
 .bars .v { font-weight:700; text-align:right }
 .foot { position:absolute; left:72px; right:72px; bottom:40px; padding-top:22px; border-top:1px solid var(--line) }
 /* dashboard */
@@ -190,6 +206,21 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 .flags .v { text-align:right; color:var(--soft) }
 .flags .yes { background:var(--miss); color:#fff; padding:12px 16px; border:0 }
 .flags .yes .v { color:#fff; font-weight:700 }
+/* revenue model */
+.deal { position:absolute; left:72px; top:176px; width:800px }
+.deal > b { display:block; font-size:210px; line-height:.95; letter-spacing:-.05em; color:var(--ok) }
+.deal > p { margin-top:12px; font-size:34px }
+.price { display:flex; justify-content:space-between; margin-top:64px; padding-bottom:12px; font-size:26px }
+.split { display:flex; height:96px; color:#fff; font-size:26px; font-weight:700 }
+.split span { display:flex; align-items:center; padding-left:22px; white-space:nowrap; overflow:hidden }
+.split .cost { background:var(--green) }
+.split .rest { width:0; background:var(--ok); transition:width .8s .2s ease-out }
+.on .split .rest { width:calc(100% * 995 / 1499) }
+.names { display:flex; margin-top:10px; color:var(--soft) }
+.parts { position:absolute; right:72px; top:176px; width:530px }
+.parts h3 { font-size:26px; margin-bottom:10px }
+.parts li { display:flex; justify-content:space-between; align-items:center; height:50px; border-bottom:1px solid var(--line); font-size:22px }
+.parts .sum { height:62px; border:0; border-top:2px solid var(--ink); font-size:26px; font-weight:700 }
 /* close */
 .cols { position:absolute; left:72px; right:72px; top:176px; display:grid; grid-template-columns:1fr 1fr; gap:88px }
 .cols h3 { font-size:34px; margin-bottom:14px }
@@ -202,19 +233,24 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 
 <section class="scene" id="s-title" data-chapter="">
   <svg class="room" id="r-title" viewBox="300 -90 800 686" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
-  <div class="words"><h1>Hand Hygiene Monitor</h1><p>It knows who cleaned their hands, whether every step was done, and when it was missed.</p><button class="go" id="start">Start the presentation</button></div>
+  <div class="words"><h1>Hand Hygiene Monitor</h1><p>It knows who cleaned their hands, whether every step was done, and when it was missed.</p></div>
 </section>
 
-<section class="scene dark" id="s-problem" data-chapter="Problem" data-hold="17">
-  <div class="head"><h2>Unclean hands carry infections from patient to patient</h2></div>
-  <ol class="facts">
-    <li class="bad"><b>15 in 100</b><span>hospital patients in low- and middle-income countries catch an infection during their stay</span></li>
-    <li class="bad"><b>1 in 10</b><span>of the patients who catch one dies from it</span></li>
-    <li><b>Only 40%</b><span>of the needed hand cleanings are done on average, where no programme improves it</span></li>
-    <li class="good"><b>Up to 70%</b><span>of these infections can be prevented with clean hands and other basic measures</span></li>
-  </ol>
-  <svg id="crowd" viewBox="0 0 668 700" role="img" aria-label="100 patients. 15 become infected, and 10 of those infections could be prevented."></svg>
-  <p class="small source">World Health Organization: Global report on infection prevention and control, 2022; hand hygiene research agenda, 2023</p>
+<section class="scene" id="s-intro" data-chapter="Introduction" data-hold="11">
+  <div class="head"><h2>Introduction</h2></div>
+  <p class="hai">Hospital Acquired Infections (HAIs)</p>
+  <ul class="counts"><li><b>42.7 million</b>per year involved</li><li><b>~2 million</b>per year in India</li><li><b>~80,000</b>associated deaths</li></ul>
+</section>
+
+<section class="scene" id="s-question" data-chapter="Introduction" data-hold="5"><h2>Primary prevention method of HAIs?</h2></section>
+
+<section class="scene" id="s-photos" data-chapter="Introduction" data-hold="7">
+  <div class="photos"><img src="images/wash1.jpg" alt="Soapy hands under a tap" style="object-position:32% 50%"><img src="images/wash2.jpg" alt="Hands rinsed over a basin" style="object-position:50% 50%"><img src="images/wash3.jpg" alt="Hands rubbed together at a basin" style="object-position:46% 50%"></div>
+</section>
+
+<section class="scene dark" id="s-statement" data-chapter="Problem statement" data-hold="13">
+  <div class="head"><h2>Problem statement</h2></div>
+  <p>How can we ensure that healthcare workers follow proper hand hygiene practices at the right time, especially during patient interactions, without compromising patient privacy?</p>
 </section>
 
 <section class="scene" id="s-solution" data-chapter="Solution" data-hold="14">
@@ -234,15 +270,20 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 <section class="scene" id="s-good" data-chapter="Wash station" data-rub="best_wash">
   <div class="head"><h2>The camera checks every step</h2></div>
   <div class="film" style="width:840px;height:630px"><video playsinline muted preload="auto"></video><div class="none">videos/best_wash.mp4 is missing</div></div>
-  <p class="under small" style="top:788px">Recorded hand wash with the system's own result, shown at twice the speed</p>
+  <p class="under small" style="top:788px">Recorded hand wash with the system's own result, shown at three times the speed</p>
   <div class="beside" style="width:568px"><h3></h3><ol class="steps"></ol><div class="verdict"><b></b><span></span></div></div>
 </section>
 
 <section class="scene" id="s-bad" data-chapter="Wash station" data-rub="not_done_properly">
   <div class="head"><h2>Missed steps are named</h2></div>
   <div class="film" style="width:840px;height:630px"><video playsinline muted preload="auto"></video><div class="none">videos/not_done_properly.mp4 is missing</div></div>
-  <p class="under small" style="top:788px">Recorded hand wash with the system's own result, shown at twice the speed</p>
+  <p class="under small" style="top:788px">Recorded hand wash with the system's own result, shown at three times the speed</p>
   <div class="beside" style="width:568px"><h3></h3><ol class="steps"></ol><div class="verdict bad"><b></b><span></span></div></div>
+</section>
+
+<section class="scene" id="s-live" data-chapter="Wash station">
+  <div class="stand"></div><div class="film"><video playsinline muted preload="auto"></video><div class="none">videos/live_test.mp4 is missing</div></div>
+  <div class="told"><h2>Live test on a phone</h2><ul><li>Runs in the phone's browser</li><li>Names the step while it happens</li><li>Ticks off each step and shows what comes next</li><li>Warns when a movement is not one of the steps</li></ul></div>
 </section>
 
 <section class="scene" id="s-accuracy" data-chapter="Wash station" data-hold="15">
@@ -286,6 +327,23 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
   </div>
 </section>
 
+<section class="scene" id="s-usp" data-chapter="USP" data-hold="15">
+  <div class="head"><h2>One system for every step and all 5 moments</h2></div>
+  <p class="usp">We trained our model to recognise all 5 moments. No existing system we found does all of this together.</p>
+  <table class="versus" id="versus"></table>
+  <p class="small source">From published reviews of hand hygiene monitoring (2013, 2021) and product studies. Badge reading and the bed alert are the next parts we build.</p>
+</section>
+
+<section class="scene" id="s-revenue" data-chapter="Revenue model" data-hold="13">
+  <div class="head"><h2>Revenue model</h2></div>
+  <div class="deal"><b>₹995</b><p>gross difference on every set sold</p>
+    <div class="price"><span>Proposed selling price, one set</span><b>₹1,499</b></div>
+    <div class="split"><span class="cost" style="width:calc(100% * 504 / 1499)">₹504</span><span class="rest">₹995</span></div>
+    <div class="names"><span style="width:calc(100% * 504 / 1499)">Component cost</span><span>Gross difference, 66% of the price</span></div></div>
+  <div class="parts"><h3>What is in one set</h3><ul id="parts"></ul></div>
+  <p class="small source">Component cost only, before assembly, installation and support</p>
+</section>
+
 <section class="scene dark" id="s-close" data-chapter="Next steps">
   <div class="head"><h2>Where we are, and what comes next</h2></div>
   <div class="cols">
@@ -311,7 +369,7 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-const CLIPS = window.CLIPS, RUBS = window.RUBS, SPEED = 2;           // SPEED: how fast the two hand wash videos play
+const CLIPS = window.CLIPS, RUBS = window.RUBS, SPEED = 3, PACE = .6;          // SPEED: how fast the two hand wash videos play; PACE: below 1, the drawn scenes and the waits are shorter
 const TICK = '<svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 7" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>';
 const STAFF = {
   doctor: { name:"Dr. Arjun Rao", role:"Ward doctor, badge 0427" },
@@ -374,12 +432,12 @@ for (const [id, kind] of [["t-dr", "doctor"], ["o-dr", "doctor"], ["p-dr", "doct
 
 /* ---------- moving the people ---------- */
 let acts = [];
-const later = (ms, f) => acts.push(setTimeout(f, ms));
+const later = (ms, f) => acts.push(setTimeout(f, ms * PACE));
 const act = list => list.forEach(([ms, f]) => later(ms, f));
 const on = (id, yes) => $(id).classList.toggle("on", yes);
 function stand(id, x, y, opacity = 1) { const g = $(id); g.at = x; g.style.transition = "none"; g.setAttribute("class", "who"); g.style.transform = `translate(${x}px,${y}px)`; g.style.opacity = opacity; void g.getBoundingClientRect(); g.style.transition = ""; }
 function pose(id, name) { const g = $(id); g.classList.remove("walk", "wash", "reach"); if (name) g.classList.add(name); }
-function walk(id, x, y, ms) { const g = $(id); pose(id, "walk"); g.classList.toggle("left", x < g.at); g.at = x; g.style.opacity = 1; g.style.transitionDuration = `${ms}ms, .5s`; g.style.transform = `translate(${x}px,${y}px)`; later(ms, () => pose(id)); }
+function walk(id, x, y, ms) { const g = $(id); pose(id, "walk"); g.classList.toggle("left", x < g.at); g.at = x; g.style.opacity = 1; g.style.transitionDuration = `${ms * PACE}ms, .5s`; g.style.transform = `translate(${x}px,${y}px)`; later(ms, () => pose(id)); }
 function ping(id) { $(id).classList.add("ping"); later(2600, () => $(id).classList.remove("ping")); }
 function badge(id, who) { const b = $(id); on(id, !!who); if (!who) return; b.querySelector(".pic").innerHTML = `<svg viewBox="-62 -250 124 76" preserveAspectRatio="xMidYMax slice">${figure(who)}</svg>`; b.querySelector("b").textContent = STAFF[who].name; b.querySelector("span").textContent = STAFF[who].role; }
 function state(id, cls, title, text) { $(id).className = "state " + cls; $(id).innerHTML = `<b>${esc(title)}</b>${esc(text)}`; }
@@ -393,16 +451,11 @@ function beep() {
 }
 
 /* ---------- scenes ---------- */
-const ILL = [44, 45, 34, 55, 54, 35, 64, 43, 56, 25, 65, 46, 33, 74, 53];         // spreads from one patient to the next
-$("crowd").innerHTML = [...Array(100)].map((_, i) => `<g transform="translate(${22 + i % 10 * 66} ${6 + Math.floor(i / 10) * 70})"><circle cx="14" cy="11" r="11" fill="currentColor"/><path d="M-5 56 V44 Q-5 26 14 26 T33 44 V56 Z" fill="currentColor"/></g>`).join("");
+const oneByOne = (parts, every) => document.querySelectorAll(parts).forEach((p, i) => { p.classList.remove("on"); later(500 + i * every, () => p.classList.add("on")); });
 const SCENES = {
   "s-title"() { stand("t-dr", 486, 478); pose("t-dr", "wash"); on("k0", true); },
-  "s-problem"() {
-    const all = [...$("crowd").children], facts = [...document.querySelectorAll(".facts li")];
-    all.forEach(g => g.removeAttribute("class")); facts.forEach(f => f.classList.remove("on"));
-    act([...ILL.map((k, i) => [500 + i * 170, () => all[k].setAttribute("class", "ill")]), ...[600, 4200, 7000, 10000].map((ms, i) => [ms, () => facts[i].classList.add("on")]),
-      ...ILL.slice(5).map((k, i) => [10600 + i * 160, () => all[k].setAttribute("class", "safe")])]);
-  },
+  "s-intro"() { oneByOne(".counts li", 1900); },
+  "s-photos"() { oneByOne(".photos img", 1100); },
   "s-solution"() {
     stand("o-dr", 650, 462); on("k1", true);
     for (const p of document.querySelectorAll("#s-solution [data-s]")) { p.classList.remove("on"); later(500 + 1300 * (p.dataset.s - 1), () => p.classList.add("on")); }
@@ -417,6 +470,7 @@ const SCENES = {
       [12100, () => read("nurse")], [13700, () => wash("p-nu")]]);
   },
   "s-accuracy"() { document.querySelectorAll("#scores i").forEach(b => { b.style.width = 0; later(250, () => b.style.width = b.dataset.w + "%"); }); },
+  "s-live"() { run($("s-live"), "videos/live_test.mp4", [], () => onward(3)); },
   "s-ward"() {
     const area = (n, c) => ["a1", "a2"].forEach((a, i) => $(a).setAttribute("class", "area " + (i + 1 === n ? c : "")));
     badge("id2", "doctor"); area(0); on("gel", false); stand("w-dr", -30, 486); state("st2", "", "On the way", "Hands washed at the wash station");
@@ -482,6 +536,15 @@ $("again").onclick = () => show(cur);
 $("scores").innerHTML = [["Palm to palm", 87], ["Back of hands", 86], ["Between fingers", 71], ["Backs of fingers", 86], ["Thumbs", 86], ["Fingertips", 93]]      // runs/final/report.md, METC test set
   .map(([k, v]) => `<li><span>${k}</span><span class="track"><i data-w="${v}"></i></span><span class="v num">${v}</span></li>`).join("");
 
+/* ---------- usp: what each kind of system covers ---------- */
+$("versus").innerHTML = `<tr><th></th><th>Badge and door systems</th><th>Wash basin cameras</th><th>Hand Hygiene Monitor</th></tr>` + [["Knows who is cleaning their hands", 1, "", 1], ["Checks every hand wash step", "", 1, 1],
+  ["Follows all 5 moments at the bed", "Some moments", "", 1], ["Alerts when a hand rub is missed", "Some products", "", 1], ["Everything in one system", "", "", 1]]
+  .map((row, i) => `<tr${i === 4 ? ' class="all"' : ""}>${row.map(x => `<td>${x === 1 ? TICK.replace("<svg", '<svg role="img" aria-label="Yes"') : x || "No"}</td>`).join("")}</tr>`).join("");
+
+/* ---------- revenue model: the price list of one set ---------- */
+const PARTS = [["RFID reader (RC522)", 90], ["RFID card", 12], ["IR obstacle sensor", 35], ["PIR motion sensor (HC-SR501)", 49], ["Load cell, 1 kg", 150], ["Load cell amplifier (HX711)", 50], ["Buzzer, 5 V", 13], ["LED indicator", 5], ["Ultrasonic sensor (HC-SR04)", 100]];
+$("parts").innerHTML = PARTS.map(([n, k]) => `<li><span>${n}</span><span class="num">₹${k}</span></li>`).join("") + `<li class="sum"><span>${PARTS.length} components</span><span class="num">₹${PARTS.reduce((a, p) => a + p[1], 0)}</span></li>`;
+
 /* ---------- dashboard: what the system logged on the recorded ward scenes (data/moments.js) ---------- */
 {
   const of = w => CLIPS.log.filter(e => e.what === w), flags = of("missed"), real = flags.filter(f => f.right), open = of("cannot tell");
@@ -511,7 +574,6 @@ function show(i) {
 }
 function setPlay(yes) { playing = yes; $("play").setAttribute("aria-label", yes ? "Pause the story" : "Play the whole story"); $("play").querySelector("path").setAttribute("d", yes ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4v16l13-8z"); }
 $("play").onclick = () => { setPlay(!playing); if (playing) show(cur || 1); };
-$("start").onclick = () => { setPlay(true); show(1); };
 $("prev").onclick = () => show(cur - 1);
 $("next").onclick = () => show(cur + 1);
 $("sound").onclick = () => { quiet = !quiet; $("sound").setAttribute("aria-pressed", !quiet); $("sound").querySelector(".w").style.opacity = quiet ? 0 : 1; };
