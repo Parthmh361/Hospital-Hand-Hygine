@@ -3,6 +3,10 @@
 Watches patient zones through one raised camera, checks the WHO 5 moments, logs each one, and alerts a phone on a miss.
 Grading the hand-rub steps is a separate module that sends its result here.
 
+## Models
+Our own trained models and the YOLO11 files are in `weights/`. Get the rest (3.1 GB) with `python get_models.py`.
+Only load `.pkl` files you trust: opening one can run code. The original planning PDFs are in `docs/`.
+
 ## Run
 From this folder:
 ```
