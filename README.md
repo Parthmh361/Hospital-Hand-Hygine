@@ -3,8 +3,17 @@
 Watches patient zones through one raised camera, checks the WHO 5 moments, logs each one, and alerts a phone on a miss.
 Grading the hand-rub steps is a separate module that sends its result here.
 
+## Install
+Python 3.13, Windows and an NVIDIA card, from this folder:
+```
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python get_models.py
+```
+
 ## Models
-Our own trained models and the YOLO11 files are in `weights/`. Get the rest (3.1 GB) with `python get_models.py`.
+Our own trained models and the YOLO11 files come with the clone. Get the rest (3.1 GB) with `python get_models.py`, or from
+this repo with `git lfs pull --include="*" --exclude=""`. GitHub limits LFS downloads per month, so try the script first.
 Only load `.pkl` files you trust: opening one can run code. The original planning PDFs are in `docs/`.
 
 ## Run
