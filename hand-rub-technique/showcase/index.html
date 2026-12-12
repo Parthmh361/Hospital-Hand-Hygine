@@ -204,21 +204,37 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 .flags .v { text-align:right; color:var(--soft) }
 .flags .yes { background:var(--miss); color:#fff; padding:12px 16px; border:0 }
 .flags .yes .v { color:#fff; font-weight:700 }
-/* revenue model */
-.deal { position:absolute; left:72px; top:176px; width:800px }
+/* business: price, costs, market, partners */
+.deal { position:absolute; left:72px; top:170px; width:820px }
 .deal > b { display:block; font-size:210px; line-height:.95; letter-spacing:-.05em; color:var(--ok) }
-.deal > p { margin-top:12px; font-size:34px }
-.price { display:flex; justify-content:space-between; margin-top:64px; padding-bottom:12px; font-size:26px }
-.split { display:flex; height:96px; color:#fff; font-size:26px; font-weight:700 }
+.deal > p { margin-top:10px; font-size:34px }
+.deal > p span { color:var(--soft) }
+.split { display:flex; height:96px; margin-top:70px; color:#fff; font-size:26px; font-weight:700 }
 .split span { display:flex; align-items:center; padding-left:22px; white-space:nowrap; overflow:hidden }
 .split .cost { background:var(--green) }
 .split .rest { width:0; background:var(--ok); transition:width .8s .2s ease-out }
-.on .split .rest { width:calc(100% * 995 / 1499) }
+.on .split .rest { width:calc(100% * 749 / 999) }
 .names { display:flex; margin-top:10px; color:var(--soft) }
-.parts { position:absolute; right:72px; top:176px; width:530px }
-.parts h3 { font-size:26px; margin-bottom:10px }
-.parts li { display:flex; justify-content:space-between; align-items:center; height:50px; border-bottom:1px solid var(--line); font-size:22px }
-.parts .sum { height:62px; border:0; border-top:2px solid var(--ink); font-size:26px; font-weight:700 }
+.gets { position:absolute; right:72px; top:190px; width:520px }
+.gets h3, .costs h3 { font-size:26px; margin-bottom:10px }
+.gets li { padding:22px 0; border-bottom:1px solid var(--line); font-size:30px }
+.costs { position:absolute; left:72px; right:72px; top:170px; display:grid; grid-template-columns:1fr 1fr; gap:96px }
+.costs li { display:flex; justify-content:space-between; align-items:center; height:58px; border-bottom:1px solid var(--line); font-size:24px }
+.costs .sum { height:74px; border:0; border-top:2px solid var(--ink); font-size:32px; font-weight:700 }
+.costs .also { color:var(--soft) }
+.tiers { position:absolute; left:72px; right:72px; top:170px }
+.tiers li { display:grid; grid-template-columns:150px 520px 1fr; gap:32px; align-items:center; height:150px; border-top:1px solid var(--line); opacity:0; transform:translateY(18px); transition:opacity .45s, transform .45s }
+.tiers li:last-child { border-bottom:1px solid var(--line) }
+.tiers li.on { opacity:1; transform:none }
+.tiers i { font-style:normal; font-size:40px; font-weight:700; color:var(--ok) }
+.tiers b { font-size:80px; line-height:1; letter-spacing:-.04em; white-space:nowrap }
+.tiers span { font-size:28px; line-height:1.35 }
+.tiers small { display:block; font-size:22px; color:var(--soft) }
+.partners { position:absolute; left:72px; right:72px; top:170px; display:grid; grid-template-columns:1fr 1fr; gap:28px }
+.partners li { background:var(--mint); padding:34px 38px; min-height:205px; opacity:0; transform:translateY(18px); transition:opacity .45s, transform .45s }
+.partners li.on { opacity:1; transform:none }
+.partners h3 { font-size:34px; margin-bottom:12px }
+.partners p { font-size:25px; color:var(--soft) }
 /* close */
 .cols { position:absolute; left:72px; right:72px; top:176px; display:grid; grid-template-columns:1fr 1fr; gap:88px }
 .cols h3 { font-size:34px; margin-bottom:14px }
@@ -332,14 +348,56 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
   <p class="small source">From published reviews of hand hygiene monitoring (2013, 2021) and product studies. Badge reading and the bed alert are the next parts we build.</p>
 </section>
 
-<section class="scene" id="s-revenue" data-chapter="Revenue model" data-hold="13">
+<section class="scene" id="s-revenue" data-chapter="Business" data-hold="12">
   <div class="head"><h2>Revenue model</h2></div>
-  <div class="deal"><b>₹995</b><p>gross difference on every set sold</p>
-    <div class="price"><span>Proposed selling price, one set</span><b>₹1,499</b></div>
-    <div class="split"><span class="cost" style="width:calc(100% * 504 / 1499)">₹504</span><span class="rest">₹995</span></div>
-    <div class="names"><span style="width:calc(100% * 504 / 1499)">Component cost</span><span>Gross difference, 66% of the price</span></div></div>
-  <div class="parts"><h3>What is in one set</h3><ul id="parts"></ul></div>
-  <p class="small source">Component cost only, before assembly, installation and support</p>
+  <div class="deal"><b>₹999</b><p>per bed, per month <span>· about ₹33 a day</span></p>
+    <div class="split"><span class="cost" style="width:calc(100% * 250 / 999)">₹250</span><span class="rest">₹749</span></div>
+    <div class="names"><span style="width:calc(100% * 250 / 999)">Support, spares</span><span>Team, development, profit</span></div></div>
+  <div class="gets"><h3>Included every month</h3><ul><li>AI software and updates</li><li>Dashboard and alerts</li><li>Support and maintenance</li></ul></div>
+  <p class="small source">Our estimates, before GST. Equipment is a separate one-time cost.</p>
+</section>
+
+<section class="scene" id="s-costs" data-chapter="Business" data-hold="14">
+  <div class="head"><h2>One-time costs</h2></div>
+  <div class="costs">
+    <div><h3>Setup, one 20-bed ward · paid by the hospital</h3><ul>
+      <li><span>Ward AI computer (GPU)</span><span class="num">₹1,50,000</span></li>
+      <li><span>Cameras, 20 × ₹4,000</span><span class="num">₹80,000</span></li>
+      <li><span>Bed sensor kits, 20 × ₹904</span><span class="num">₹18,080</span></li>
+      <li><span>Wash stations, 2 × ₹6,000</span><span class="num">₹12,000</span></li>
+      <li><span>Cabling and installation</span><span class="num">₹50,000</span></li>
+      <li class="sum"><span>Per ward</span><span class="num">₹3,10,080</span></li>
+      <li class="also"><span>Once per hospital: central server</span><span class="num">₹1,50,000</span></li></ul></div>
+    <div><h3>Development, to a ward pilot · 12 months</h3><ul>
+      <li><span>Team of 4, ₹20,000 a month each</span><span class="num">₹9,60,000</span></li>
+      <li><span>Training computer (GPU)</span><span class="num">₹1,50,000</span></li>
+      <li><span>Pilot ward equipment</span><span class="num">₹3,10,000</span></li>
+      <li><span>Labelling ward footage</span><span class="num">₹1,00,000</span></li>
+      <li><span>Ethics approval, legal, licences</span><span class="num">₹1,00,000</span></li>
+      <li class="sum"><span>Total</span><span class="num">₹16,20,000</span></li></ul></div>
+  </div>
+  <p class="small source">Our estimates, before GST, to be confirmed with supplier quotes. Wash station cameras are processed by the ward computer.</p>
+</section>
+
+<section class="scene" id="s-market" data-chapter="Business" data-hold="13">
+  <div class="head"><h2>Market size</h2></div>
+  <ol class="tiers">
+    <li><i>TAM</i><b class="num">₹2,278 crore</b><span>All hospital beds in India<small>about 19 lakh beds</small></span></li>
+    <li><i>SAM</i><b class="num">₹71 crore</b><span>ICU beds in private hospitals<small>about 59,300 beds</small></span></li>
+    <li><i>SOM</i><b class="num">₹48 lakh</b><span>Our 3-year target<small>20 hospitals × 20 ICU beds</small></span></li>
+  </ol>
+  <p class="small source">Per year, at ₹999 per bed per month; setup not included. Beds: 15th Finance Commission figure, cited 2025. ICU beds: 2020 estimate, not a count.</p>
+</section>
+
+<section class="scene" id="s-partners" data-chapter="Business" data-hold="13">
+  <div class="head"><h2>Who we would work with</h2></div>
+  <ul class="partners">
+    <li><h3>Accredited hospital networks</h3><p>CAHO already runs infection control audits</p></li>
+    <li><h3>Accreditation consultants</h3><p>They sell hand hygiene audits, now done by watching</p></li>
+    <li><h3>Sanitiser companies</h3><p>Ecolab sells hand hygiene monitoring in India: a partner or a competitor</p></li>
+    <li><h3>Hospital software</h3><p>Our events inside the hospital's own system</p></li>
+  </ul>
+  <p class="small source">None contacted yet.</p>
 </section>
 
 <section class="scene dark" id="s-close" data-chapter="Next steps">
@@ -485,6 +543,8 @@ const SCENES = {
       [8600, () => { on("sink", false); wait(); walk("p-dr", 915, 452, 2900); gate(true); }], [9200, () => walk("p-nu", 486, 478, 2800)], [10600, () => gate(false)], [11400, () => $("p-dr").style.opacity = 0],
       [12100, () => read("nurse")], [13700, () => wash("p-nu")]]);
   },
+  "s-market"() { oneByOne(".tiers li", 1500); },
+  "s-partners"() { oneByOne(".partners li", 900); },
   "s-accuracy"() { document.querySelectorAll("#scores i").forEach(b => { b.style.width = 0; later(250, () => b.style.width = b.dataset.w + "%"); }); },
   "s-live"() {
     let left = 2;
@@ -566,9 +626,7 @@ $("versus").innerHTML = `<tr><th></th><th>Badge and door systems</th><th>Wash ba
   ["Follows all 5 moments at the bed", "Some moments", "", 1], ["Alerts when a hand rub is missed", "Some products", "", 1], ["Everything in one system", "", "", 1]]
   .map((row, i) => `<tr${i === 4 ? ' class="all"' : ""}>${row.map(x => `<td>${x === 1 ? TICK.replace("<svg", '<svg role="img" aria-label="Yes"') : x || "No"}</td>`).join("")}</tr>`).join("");
 
-/* ---------- revenue model: the price list of one set ---------- */
-const PARTS = [["RFID reader (RC522)", 90], ["RFID card", 12], ["IR obstacle sensor", 35], ["PIR motion sensor (HC-SR501)", 49], ["Load cell, 1 kg", 150], ["Load cell amplifier (HX711)", 50], ["Buzzer, 5 V", 13], ["LED indicator", 5], ["Ultrasonic sensor (HC-SR04)", 100]];
-$("parts").innerHTML = PARTS.map(([n, k]) => `<li><span>${n}</span><span class="num">₹${k}</span></li>`).join("") + `<li class="sum"><span>${PARTS.length} components</span><span class="num">₹${PARTS.reduce((a, p) => a + p[1], 0)}</span></li>`;
+/* costs slide, bed sensor kit ₹904: RC522 90, card 12, IR 35, PIR 49, load cell 150, HX711 50, buzzer 13, LED 5, HC-SR04 100 (₹504) + ESP32 400 */
 
 /* ---------- dashboard: what the system logged on the recorded ward scenes (data/moments.js) ---------- */
 {
