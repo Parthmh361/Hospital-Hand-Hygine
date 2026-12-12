@@ -247,6 +247,20 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 .partners li.on { opacity:1; transform:none }
 .partners h3 { font-size:34px; margin-bottom:12px }
 .partners p { font-size:25px; color:var(--soft) }
+/* backup: how each AI works */
+.pipe { position:absolute; left:72px; right:72px; top:160px; display:grid; grid-template-columns:repeat(6,1fr); gap:34px }
+.pipe li { position:relative; display:flex; flex-direction:column; gap:8px; min-height:330px; padding:22px 20px; background:var(--mint); opacity:0; transform:translateY(18px); transition:opacity .45s, transform .45s }
+.pipe li.on { opacity:1; transform:none }
+.pipe li + li::before { content:"→"; position:absolute; left:-29px; top:50%; transform:translateY(-50%); font-size:26px; color:var(--soft) }
+.pipe h3 { font-size:25px; line-height:1.15 }
+.pipe .m { font-size:19px; font-weight:700; line-height:1.3; color:var(--ok) }
+.pipe p { font-size:19px; line-height:1.35; color:var(--soft) }
+.pipe .by { margin-top:auto; align-self:flex-start; padding:4px 12px; border:1px solid var(--green); border-radius:14px; font-size:16px }
+.pipe .ours { background:var(--green); color:#fff }
+.pipe .rule { border-color:#b9ccc4; color:var(--soft) }
+.keyfigs { position:absolute; left:72px; right:72px; top:520px; display:grid; grid-template-columns:repeat(3,1fr); gap:56px }
+.keyfigs li { border-top:3px solid var(--green); padding-top:16px; font-size:22px; color:var(--soft) }
+.keyfigs b { display:block; font-size:56px; line-height:1.05; letter-spacing:-.03em; color:var(--ink) }
 /* thank you */
 .thanks { position:absolute; inset:0; display:grid; place-content:center; text-align:center }
 .thanks h2 { font-size:150px; letter-spacing:-.04em }
@@ -432,6 +446,34 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
   <div class="thanks"><h2>Thank you</h2><p>Hand Hygiene Monitor · Questions welcome</p></div>
 </section>
 
+<section class="scene" id="s-arch1" data-chapter="">
+  <div class="head"><h2>How the wash station AI works</h2></div>
+  <ol class="pipe">
+    <li><h3>1. Camera</h3><p class="m">Phone or basin camera</p><p>10 pictures a second</p><span class="by rule">Input</span></li>
+    <li><h3>2. Find the hands</h3><p class="m">MediaPipe</p><p>Crops a square around the hands</p><span class="by">Ready-made</span></li>
+    <li><h3>3. Describe each picture</h3><p class="m">DINOv2 ViT-S/14</p><p>768 numbers per picture</p><span class="by">Ready-made</span></li>
+    <li><h3>4. Measure movement</h3><p class="m">Optical flow</p><p>Speed, direction and rotation</p><span class="by">Ready-made</span></li>
+    <li><h3>5. Name the step</h3><p class="m">StepNet, 3 networks</p><p>Looks 3 s before and after each moment</p><span class="by ours">Trained by us</span></li>
+    <li><h3>6. Judge the wash</h3><p class="m">Rules</p><p>Seconds per step and in total: pass, or steps missed</p><span class="by rule">Rules</span></li>
+  </ol>
+  <ul class="keyfigs"><li><b class="num">5,291</b>training videos</li><li><b class="num">0.85</b>F1 score on 14 new people</li><li><b class="num">2.8 million</b>parameters in StepNet</li></ul>
+  <p class="small source">Ready-made models are used unchanged; only StepNet was trained. About 25 ms per picture, measured on an Apple M-series laptop.</p>
+</section>
+
+<section class="scene" id="s-arch2" data-chapter="">
+  <div class="head"><h2>How the ward AI works</h2></div>
+  <ol class="pipe">
+    <li><h3>1. Camera</h3><p class="m">Fixed ward camera</p><p>Video stays on the ward computer</p><span class="by rule">Input</span></li>
+    <li><h3>2. Find people</h3><p class="m">YOLO11s-pose + ByteTrack</p><p>17 body points, each person followed</p><span class="by">Ready-made</span></li>
+    <li><h3>3. Who is who</h3><p class="m">Our tracking code</p><p>Clothing and time in bed: staff or patient</p><span class="by rule">Our code</span></li>
+    <li><h3>4. Look at the hands</h3><p class="m">YOLO11s-seg, Depth Anything V2, SigLIP 2, Qwen3‑VL 2B</p><p>On the bed, or only in front of it?</p><span class="by">Ready-made</span></li>
+    <li><h3>5. Decide the touch</h3><p class="m">Random forest + logistic regression</p><p>Patient, surroundings or neither; hand rubbing</p><span class="by ours">Trained by us</span></li>
+    <li><h3>6. Name the moment</h3><p class="m">WHO 5 moments rules</p><p>Done, missed or could not be judged</p><span class="by rule">Rules</span></li>
+  </ol>
+  <ul class="keyfigs"><li><b class="num">12</b>staged training scenes</li><li><b class="num">62%</b>of touches found in scenes it had not seen</li><li><b class="num">3.2 GB</b>of models, on one laptop GPU</li></ul>
+  <p class="small source">Ready-made models are used unchanged. The full version runs on recorded scenes; the live version uses steps 1, 2 and 6 so far.</p>
+</section>
+
 <nav aria-label="Chapters"><ol id="chapters"></ol><div class="group">
   <button class="ctl" id="prev" aria-label="Previous scene"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button>
   <button class="ctl" id="play" aria-label="Play the whole story"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></svg></button>
@@ -567,6 +609,8 @@ const SCENES = {
       [12100, () => read("nurse")], [13700, () => wash("p-nu")]]);
   },
   "s-board"() { board(0, 0); },
+  "s-arch1"() { oneByOne("#s-arch1 .pipe li", 350); },
+  "s-arch2"() { oneByOne("#s-arch2 .pipe li", 350); },
   "s-market"() { oneByOne(".tiers li", 1500); },
   "s-partners"() { oneByOne(".partners li", 900); },
   "s-accuracy"() { document.querySelectorAll("#scores i").forEach(b => { b.style.width = 0; later(250, () => b.style.width = b.dataset.w + "%"); }); },
