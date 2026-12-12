@@ -191,12 +191,31 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 .bars .v { font-weight:700; text-align:right }
 .foot { position:absolute; left:72px; right:72px; bottom:40px; padding-top:22px; border-top:1px solid var(--line) }
 /* dashboard: reports for each level */
-.levels { position:absolute; left:72px; right:72px; top:170px; display:grid; grid-template-columns:repeat(3,1fr); gap:28px }
-.levels > li { border-top:6px solid var(--green); background:var(--mint); padding:30px 34px 26px; opacity:0; transform:translateY(18px); transition:opacity .45s, transform .45s }
-.levels > li.on { opacity:1; transform:none }
-.levels h3 { font-size:40px; line-height:1.1 }
-.levels .for { margin:8px 0 20px; font-size:21px; color:var(--soft) }
-.levels ul li { padding:15px 0; border-top:1px solid var(--line); font-size:25px; line-height:1.3 }
+.tag { position:absolute; right:72px; top:60px; padding:6px 16px; border:1px solid var(--line); border-radius:20px; font-size:18px; color:var(--soft) }
+.dash { position:absolute; left:72px; right:72px; top:150px; bottom:84px; display:grid; grid-template-columns:240px 420px 1fr; gap:32px }
+.dash h3 { font-size:21px; font-weight:600; color:var(--soft); margin-bottom:10px }
+.dash li button { width:100%; display:grid; grid-template-columns:1fr auto; column-gap:12px; align-items:center; text-align:left; padding:12px 16px; border-bottom:1px solid var(--line) }
+.dash li button:hover { background:var(--mint) }
+.dash li button[aria-pressed="true"] { background:var(--green); color:#fff }
+.dash li b { font-size:25px }
+.dash li small { grid-row:2; font-size:18px; color:var(--soft) }
+.dash li .v { grid-row:1/3; grid-column:2; font-size:26px; font-weight:700 }
+.dash [aria-pressed="true"] small { color:#b7d0c8 }
+.dash .low { color:var(--miss) }
+.dash [aria-pressed="true"] .low { color:#ffb3ad }
+.report { background:var(--mint); padding:26px 34px }
+.report h4 { margin:0; font-size:32px; line-height:1.1 }
+.report .who { font-size:20px; color:var(--soft) }
+.score { display:flex; align-items:baseline; gap:18px; margin:14px 0 10px }
+.score b { font-size:80px; line-height:1; letter-spacing:-.03em; color:var(--ok) }
+.score span { font-size:21px; color:var(--soft) }
+.mrow { display:grid; grid-template-columns:280px 1fr 96px; gap:14px; align-items:center; height:48px; font-size:20px }
+.mrow .track { display:flex; height:22px; background:#fff }
+.mrow .track i { background:var(--ok) }
+.mrow .track u { background:var(--miss) }
+.mrow .v { text-align:right; color:var(--soft) }
+.washline { margin-top:12px; padding-top:12px; border-top:1px solid var(--line); font-size:21px }
+.hint { display:grid; place-items:center; height:100%; font-size:24px; color:var(--soft) }
 /* business: price, costs, market, partners */
 .deal { position:absolute; left:72px; top:170px; width:820px }
 .deal > b { display:block; font-size:210px; line-height:.95; letter-spacing:-.05em; color:var(--ok) }
@@ -331,13 +350,14 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 </section>
 
 <section class="scene" id="s-board" data-chapter="Dashboard" data-hold="18">
-  <div class="head"><h2>Reports for every level</h2></div>
-  <ol class="levels">
-    <li><h3>Ward</h3><p class="for">For the ward admin and infection control team</p><ul><li>Each of the 5 moments: done or missed</li><li>Missed hand rubs, checked by a person</li><li>Week-by-week trend</li></ul></li>
-    <li><h3>Care team</h3><p class="for">For the nurse in charge and head of unit</p><ul><li>Each team and shift compared</li><li>Moments missed most often</li><li>Hand wash steps skipped most</li></ul></li>
-    <li><h3>Each doctor and nurse</h3><p class="for">For the person, and their manager</p><ul><li>Their own hand rubs and missed moments</li><li>Hand wash steps they often skip</li><li>Shared privately, to coach, not to punish</li></ul></li>
-  </ol>
-  <p class="small source">Today the dashboard reports by ward, for the current day. Team and personal reports need the badge readers, our next step.</p>
+  <div class="head"><h2>Reports for every ward, team and person</h2></div>
+  <span class="tag">Example data</span>
+  <div class="dash">
+    <div><h3>Wards, last 7 days</h3><ul id="dw"></ul></div>
+    <div><h3 id="dwh"></h3><ul id="ds"></ul></div>
+    <div class="report" id="dr" aria-live="polite"></div>
+  </div>
+  <p class="small source">Example data, fictional names. Today the dashboard reports by ward; team and personal reports need the badge readers, our next step.</p>
 </section>
 
 <section class="scene" id="s-usp" data-chapter="USP" data-hold="15">
@@ -546,7 +566,7 @@ const SCENES = {
       [8600, () => { on("sink", false); wait(); walk("p-dr", 915, 452, 2900); gate(true); }], [9200, () => walk("p-nu", 486, 478, 2800)], [10600, () => gate(false)], [11400, () => $("p-dr").style.opacity = 0],
       [12100, () => read("nurse")], [13700, () => wash("p-nu")]]);
   },
-  "s-board"() { oneByOne(".levels > li", 900); },
+  "s-board"() { board(0, 0); },
   "s-market"() { oneByOne(".tiers li", 1500); },
   "s-partners"() { oneByOne(".partners li", 900); },
   "s-accuracy"() { document.querySelectorAll("#scores i").forEach(b => { b.style.width = 0; later(250, () => b.style.width = b.dataset.w + "%"); }); },
@@ -631,6 +651,43 @@ $("versus").innerHTML = `<tr><th></th><th>Badge and door systems</th><th>Wash ba
   .map((row, i) => `<tr${i === 4 ? ' class="all"' : ""}>${row.map(x => `<td>${x === 1 ? TICK.replace("<svg", '<svg role="img" aria-label="Yes"') : x || "No"}</td>`).join("")}</tr>`).join("");
 
 /* costs slide, bed sensor kit ₹904: RC522 90, card 12, IR 35, PIR 49, load cell 150, HX711 50, buzzer 13, LED 5, HC-SR04 100 (₹504) + ESP32 400 */
+
+/* ---------- dashboard: example ward, staff and personal reports (fictional; real ones need the badge readers) ---------- */
+// staff: [name, role, [done, total] for each of the 5 moments, [hand washes passed, total], hand wash step often skipped]
+const WARDS = [
+  { name: "Ward 1", kind: "ICU", staff: [
+    ["Dr. Arjun Rao", "Ward doctor", [[18, 20], [6, 6], [3, 3], [17, 20], [9, 12]], [11, 12], "thumbs"],
+    ["Meera Joshi", "Nurse", [[34, 38], [12, 13], [9, 10], [30, 36], [14, 18]], [20, 24], "fingertips"],
+    ["Dr. Sana Iqbal", "Resident doctor", [[12, 16], [4, 5], [1, 2], [11, 16], [6, 9]], [7, 10], "between fingers"],
+    ["Rahul Verma", "Nurse", [[29, 30], [10, 10], [8, 8], [27, 30], [15, 16]], [22, 22], ""]] },
+  { name: "Ward 2", kind: "Surgical", staff: [
+    ["Dr. Kiran Shetty", "Surgeon", [[14, 15], [9, 9], [2, 2], [13, 15], [5, 7]], [9, 9], ""],
+    ["Priya Menon", "Nurse", [[26, 31], [8, 10], [6, 7], [22, 31], [10, 15]], [15, 19], "thumbs"],
+    ["Arif Khan", "Nursing assistant", [[10, 15], [0, 0], [5, 8], [9, 15], [7, 14]], [8, 13], "backs of fingers"]] },
+  { name: "Ward 3", kind: "Medicine", staff: [
+    ["Dr. Neha Kulkarni", "Physician", [[16, 19], [3, 3], [1, 1], [15, 19], [8, 10]], [10, 11], "fingertips"],
+    ["Sunita Das", "Nurse", [[31, 35], [7, 8], [10, 12], [28, 35], [16, 20]], [21, 23], "thumbs"],
+    ["Vikram Patil", "Nurse", [[22, 28], [5, 7], [4, 6], [19, 28], [9, 15]], [12, 17], "between fingers"]] },
+];
+const total = list => list.reduce(([a, b], [d, t]) => [a + d, b + t], [0, 0]);
+const share = ([d, t]) => Math.round(100 * d / t);
+const pctSpan = dt => `<span class="v num${share(dt) < 80 ? " low" : ""}">${share(dt)}%</span>`;
+let ward = 0;
+function board(w, p) {          // p: the selected person, or null
+  ward = w;
+  const W = WARDS[w], sums = W.staff.map(x => total(x[2]));
+  $("dw").innerHTML = WARDS.map((x, i) => `<li><button data-i="${i}" aria-pressed="${i === w}"><b>${x.name}</b><small>${x.kind}</small>${pctSpan(total(x.staff.map(y => total(y[2]))))}</button></li>`).join("");
+  $("dwh").textContent = `${W.name} staff`;
+  $("ds").innerHTML = W.staff.map((x, i) => `<li><button data-i="${i}" aria-pressed="${i === p}"><b>${esc(x[0])}</b><small>${esc(x[1])}</small>${pctSpan(sums[i])}</button></li>`).join("");
+  if (p === null) { $("dr").innerHTML = `<p class="hint">Select a staff member to see their report</p>`; return; }
+  const [name, role, m, [passed, washes], skips] = W.staff[p], all = sums[p];
+  $("dr").innerHTML = `<h4>${esc(name)}</h4><p class="who">${esc(role)} · ${W.name}, ${W.kind}</p>
+    <div class="score"><b class="num${share(all) < 80 ? " low" : ""}">${share(all)}%</b><span>hand hygiene done at ${all[0]} of ${all[1]} moments</span></div>
+    ${MOMENTS.map((k, i) => { const [d, t] = m[i]; return `<div class="mrow"><span>${i + 1}. ${k}</span>${t ? `<span class="track"><i style="width:${100 * d / t}%"></i><u style="width:${100 * (t - d) / t}%"></u></span>` : "<span></span>"}<span class="v num">${t ? `${d} of ${t}` : "none"}</span></div>`; }).join("")}
+    <p class="washline">Hand wash: ${passed} of ${washes} passed${skips ? ` · often skips ${skips}` : " · no step skipped often"}</p>`;
+}
+$("dw").onclick = e => { const b = e.target.closest("button"); if (b) board(+b.dataset.i, null); };
+$("ds").onclick = e => { const b = e.target.closest("button"); if (b) board(ward, +b.dataset.i); };
 
 /* ---------- closing slide: ward accuracy from the recorded scenes (data/moments.js) ---------- */
 $("aim").textContent = `Higher accuracy on the ward. Today it finds ${CLIPS.score.found} of ${CLIPS.score.real} moments, and ${CLIPS.missed.right} of its ${CLIPS.missed.flags} missed hand rub alerts was right.`;
