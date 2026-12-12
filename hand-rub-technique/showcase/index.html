@@ -190,20 +190,13 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 .bars .track i { display:block; height:100%; width:0; background:var(--ok); transition:width .7s ease-out }
 .bars .v { font-weight:700; text-align:right }
 .foot { position:absolute; left:72px; right:72px; bottom:40px; padding-top:22px; border-top:1px solid var(--line) }
-/* dashboard */
-.board { position:absolute; left:72px; right:72px; top:140px; display:grid; grid-template-columns:1.1fr 1fr; gap:0 72px; align-content:start }
-.figs { grid-column:1/3; display:grid; grid-template-columns:repeat(4,1fr); gap:24px; border-top:2px solid var(--ink); border-bottom:1px solid var(--line); padding:16px 0 18px; margin-bottom:26px; font-size:22px }
-.figs b { display:block; font-size:62px; line-height:1.05; letter-spacing:-.03em }
-.board h3 { font-size:26px; margin-bottom:8px }
-.rowm { display:grid; grid-template-columns:282px 1fr 124px; gap:16px; align-items:center; height:56px; font-size:21px }
-.rowm .track { display:flex; height:26px; gap:2px }
-.rowm .v { font-size:19px; color:var(--soft); text-align:right; white-space:nowrap }
-.key { display:flex; gap:26px; margin-top:12px }
-.key i { display:inline-block; width:16px; height:16px; margin-right:8px; vertical-align:-1px }
-.flags li { display:grid; grid-template-columns:1fr 124px; gap:18px; align-items:center; border-bottom:1px solid var(--line); min-height:66px; font-size:19px; line-height:1.3; padding:7px 0 }
-.flags .v { text-align:right; color:var(--soft) }
-.flags .yes { background:var(--miss); color:#fff; padding:12px 16px; border:0 }
-.flags .yes .v { color:#fff; font-weight:700 }
+/* dashboard: reports for each level */
+.levels { position:absolute; left:72px; right:72px; top:170px; display:grid; grid-template-columns:repeat(3,1fr); gap:28px }
+.levels > li { border-top:6px solid var(--green); background:var(--mint); padding:30px 34px 26px; opacity:0; transform:translateY(18px); transition:opacity .45s, transform .45s }
+.levels > li.on { opacity:1; transform:none }
+.levels h3 { font-size:40px; line-height:1.1 }
+.levels .for { margin:8px 0 20px; font-size:21px; color:var(--soft) }
+.levels ul li { padding:15px 0; border-top:1px solid var(--line); font-size:25px; line-height:1.3 }
 /* business: price, costs, market, partners */
 .deal { position:absolute; left:72px; top:170px; width:820px }
 .deal > b { display:block; font-size:210px; line-height:.95; letter-spacing:-.05em; color:var(--ok) }
@@ -235,6 +228,10 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 .partners li.on { opacity:1; transform:none }
 .partners h3 { font-size:34px; margin-bottom:12px }
 .partners p { font-size:25px; color:var(--soft) }
+/* thank you */
+.thanks { position:absolute; inset:0; display:grid; place-content:center; text-align:center }
+.thanks h2 { font-size:150px; letter-spacing:-.04em }
+.thanks p { margin-top:26px; font-size:34px; color:#b7d0c8 }
 /* close */
 .cols { position:absolute; left:72px; right:72px; top:176px; display:grid; grid-template-columns:1fr 1fr; gap:88px }
 .cols h3 { font-size:34px; margin-bottom:14px }
@@ -254,6 +251,7 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
   <div class="head"><h2>Introduction</h2></div>
   <p class="hai">Hospital Acquired Infections (HAIs)</p>
   <ul class="counts"><li><b>42.7 million</b>per year involved</li><li><b>~2 million</b>per year in India</li><li><b>~80,000</b>associated deaths</li></ul>
+  <p class="small source">Sources: 42.7 million, Jha et al., BMJ Quality &amp; Safety, 2013 (all harm to hospital patients, not only infections).<br>India figures: widely quoted estimate (BD India, DailyRounds); we found no primary study.</p>
 </section>
 
 <section class="scene" id="s-question" data-chapter="Introduction" data-hold="5"><h2>Primary prevention method of HAIs?</h2></section>
@@ -333,12 +331,13 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
 </section>
 
 <section class="scene" id="s-board" data-chapter="Dashboard" data-hold="18">
-  <div class="head"><h2>Every event is on one dashboard</h2></div>
-  <div class="board">
-    <div class="figs" id="figs"></div>
-    <div><h3>The 5 moments</h3><div id="rows"></div><p class="small key"><span><i style="background:var(--ok)"></i>Done</span><span><i style="background:var(--miss)"></i>Missed</span><span><i style="background:#b9ccc4"></i>Could not be judged</span></p></div>
-    <div><h3>Missed hand rub alerts, checked by a person</h3><ul class="flags" id="flags"></ul></div>
-  </div>
+  <div class="head"><h2>Reports for every level</h2></div>
+  <ol class="levels">
+    <li><h3>Ward</h3><p class="for">For the ward admin and infection control team</p><ul><li>Each of the 5 moments: done or missed</li><li>Missed hand rubs, checked by a person</li><li>Week-by-week trend</li></ul></li>
+    <li><h3>Care team</h3><p class="for">For the nurse in charge and head of unit</p><ul><li>Each team and shift compared</li><li>Moments missed most often</li><li>Hand wash steps skipped most</li></ul></li>
+    <li><h3>Each doctor and nurse</h3><p class="for">For the person, and their manager</p><ul><li>Their own hand rubs and missed moments</li><li>Hand wash steps they often skip</li><li>Shared privately, to coach, not to punish</li></ul></li>
+  </ol>
+  <p class="small source">Today the dashboard reports by ward, for the current day. Team and personal reports need the badge readers, our next step.</p>
 </section>
 
 <section class="scene" id="s-usp" data-chapter="USP" data-hold="15">
@@ -400,13 +399,17 @@ svg .sign { font-size:17px; font-weight:700; text-anchor:middle; fill:#fff }
   <p class="small source">None contacted yet.<br>Sources: CAHO iCOMPLY brochure (caho.in); Ecolab India website (en-in.ecolab.com); consultant websites (Punyam, Medicuality, ICCS).</p>
 </section>
 
-<section class="scene dark" id="s-close" data-chapter="Next steps">
+<section class="scene dark" id="s-close" data-chapter="Next steps" data-hold="14">
   <div class="head"><h2>Where we are, and what comes next</h2></div>
   <div class="cols">
     <div><h3>Working today</h3><ul><li>Hand wash steps checked live from a camera</li><li>The 5 moments, hand rubs and missed hand rubs recognised on recorded ward film</li><li>Dashboard with a review of every missed hand rub</li><li>Runs on one computer in the ward and stores no video</li></ul></div>
     <div><h3>Next</h3><ul><li>RFID badge readers and bed buzzers, so every event has a name</li><li>The ward module on a live camera</li><li id="aim"></li><li>A pilot in one ward</li></ul></div>
   </div>
   <p class="small source">Ward film: Hand Hygiene Australia. Hand wash videos: METC (CC BY 4.0) and Kaggle Hand Wash Dataset (CC BY-SA 4.0). Staff names are fictional.</p>
+</section>
+
+<section class="scene dark" id="s-thanks" data-chapter="">
+  <div class="thanks"><h2>Thank you</h2><p>Hand Hygiene Monitor · Questions welcome</p></div>
 </section>
 
 <nav aria-label="Chapters"><ol id="chapters"></ol><div class="group">
@@ -543,6 +546,7 @@ const SCENES = {
       [8600, () => { on("sink", false); wait(); walk("p-dr", 915, 452, 2900); gate(true); }], [9200, () => walk("p-nu", 486, 478, 2800)], [10600, () => gate(false)], [11400, () => $("p-dr").style.opacity = 0],
       [12100, () => read("nurse")], [13700, () => wash("p-nu")]]);
   },
+  "s-board"() { oneByOne(".levels > li", 900); },
   "s-market"() { oneByOne(".tiers li", 1500); },
   "s-partners"() { oneByOne(".partners li", 900); },
   "s-accuracy"() { document.querySelectorAll("#scores i").forEach(b => { b.style.width = 0; later(250, () => b.style.width = b.dataset.w + "%"); }); },
@@ -628,15 +632,8 @@ $("versus").innerHTML = `<tr><th></th><th>Badge and door systems</th><th>Wash ba
 
 /* costs slide, bed sensor kit ₹904: RC522 90, card 12, IR 35, PIR 49, load cell 150, HX711 50, buzzer 13, LED 5, HC-SR04 100 (₹504) + ESP32 400 */
 
-/* ---------- dashboard: what the system logged on the recorded ward scenes (data/moments.js) ---------- */
-{
-  const of = w => CLIPS.log.filter(e => e.what === w), flags = of("missed"), real = flags.filter(f => f.right), open = of("cannot tell");
-  $("figs").innerHTML = [[of("rub").length, "hand rubs recognised"], [of("done").length, "moments logged as done"], [real.length, real.length === 1 ? "missed hand rub confirmed" : "missed hand rubs confirmed"], [CLIPS.scenes, `recorded ward scenes, ${Math.round(CLIPS.minutes)} minutes`]].map(([n, t]) => `<div><b class="num">${n}</b>${t}</div>`).join("");
-  const rows = MOMENTS.map((m, i) => [m, ...[of("done"), real, open].map(l => l.filter(e => e.moment === i + 1).length)]), most = Math.max(...rows.map(r => r[1] + r[2] + r[3]));
-  $("rows").innerHTML = rows.map(([m, a, b, c], i) => `<div class="rowm"><span>${i + 1}. ${m}</span><span class="track">${[[a, "var(--ok)"], [b, "var(--miss)"], [c, "#b9ccc4"]].map(([n, k]) => n ? `<i style="width:${n / most * 100}%;background:${k}"></i>` : "").join("")}</span><span class="v num">${a} of ${a + b + c} done</span></div>`).join("");
-  $("flags").innerHTML = [...flags].sort((a, b) => b.right - a.right).map(f => `<li class="${f.right ? "yes" : ""}"><span>Moment ${f.moment}. ${esc(f.why)}</span><span class="v">${f.right ? "Confirmed" : "False alarm"}</span></li>`).join("");
-  $("aim").textContent = `Higher accuracy on the ward. Today it finds ${CLIPS.score.found} of ${CLIPS.score.real} moments, and ${CLIPS.missed.right} of its ${CLIPS.missed.flags} missed hand rub alerts was right.`;
-}
+/* ---------- closing slide: ward accuracy from the recorded scenes (data/moments.js) ---------- */
+$("aim").textContent = `Higher accuracy on the ward. Today it finds ${CLIPS.score.found} of ${CLIPS.score.real} moments, and ${CLIPS.missed.right} of its ${CLIPS.missed.flags} missed hand rub alerts was right.`;
 
 /* ---------- moving through the story ---------- */
 const scenes = [...document.querySelectorAll(".scene")], chapters = [...new Set(scenes.map(s => s.dataset.chapter).filter(Boolean))];
